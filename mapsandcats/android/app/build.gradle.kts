@@ -1,4 +1,7 @@
-plugins { id("com.android.application") }
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
 
 android {
     namespace = "app.mapsandcats"
@@ -7,9 +10,11 @@ android {
         applicationId = "app.mapsandcats"
         minSdk = 24
         targetSdk = 34
-        versionCode = 20
-        versionName = "2.10.0"
+        versionCode = 21
+        versionName = "2.11.0"
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }   // phones only: keeps the native map from bloating the APK
     }
+    kotlinOptions { jvmTarget = "17" }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -50,5 +55,8 @@ tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.con
 
 dependencies {
     implementation("androidx.webkit:webkit:1.11.0")
+    implementation("org.maplibre.gl:android-sdk:13.8.0")   // the native map, same engine as the web map
     implementation("androidx.car.app:app:1.4.0")   // Android Auto: navigation templates and the car's drawing surface
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20231013")
 }

@@ -147,6 +147,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void setStreak(int days, int best, double last, String label) {
             getSharedPreferences(CatClubProvider.PREFS, MODE_PRIVATE).edit().putInt("streak_days", days).putInt("streak_best", best).putLong("streak_last", (long) last).putString("streak_label", label == null ? "day streak" : label).apply();
         }
+        /** Places and settings the native car screen needs (see Env). */
+        @JavascriptInterface public void setEnv(String json) { Env.INSTANCE.set(MainActivity.this, json); }
         @JavascriptInterface public void shareText(String t) {
             runOnUiThread(() -> { try { startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, t), "Keep your progress code")); } catch (Exception e) { toast("No app found for that. Try Copy."); } });
         }

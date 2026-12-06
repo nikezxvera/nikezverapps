@@ -29,3 +29,9 @@ Cannot be tested from the cloud: car rendering, frame rate, GPS in motion.
 - Android 14 may refuse to start the location foreground service while the phone is locked (CarKeepAlive). Watch for guidance stalling.
 - Android Auto can change rules for sideloaded navigation apps.
 - Public OSRM has fair-use limits; a self-hosted server is the fix if it ever throttles.
+
+## Progress log
+- **Stage 1 (2.11.0, on branch, not released):** native MapLibre map on the car surface (`NativeCarMap`), native guidance engine
+  (`nav/Guidance.kt`, ported from navTick and covered by JVM tests that drive a real OSRM route), OSRM client, GPS (`NavSession`),
+  voice via `Speaker` with per-script language segments. The phone page hands saved places and settings over through `Env`.
+  Not yet verified on a head unit. Left for later stages: cat-flavoured voice lines, alternatives, lane/speed-limit info on the car.

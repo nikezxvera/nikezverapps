@@ -11,15 +11,30 @@ The Essgoo head unit (Android Auto from the phone, no Android on the unit) is th
 - OSRM routing, Photon/Nominatim search: unchanged servers.
 
 ## How it grows (the web app stays the phone UI until native has caught up)
-Each stage is a minor release (2.11, 2.12 ...). 3.0.0 is the release where native becomes the main UI and the WebView is removed.
+Each stage is a minor release (2.12, 2.13 ...). 3.0.0 is the release where native becomes the main UI and the WebView is removed.
 
-1. **Native car map.** MapLibre on the car surface, native route/guidance engine (port of navTick: snap to route, off-route, reroute),
-   Android Auto banner and ETA, voice via Speaker. The web shell pushes Home/Work/favourites/recents to a native store so "Where to?" works.
-2. **Car search.** Photon/Nominatim search natively, voice search on the car, "navigate to ..." from the assistant by name, not only by coordinates.
-3. **Phone map + navigation in native** (Compose): map, follow camera, search, route sheet, alternatives, stops, avoid highways, walk mode,
-   speed limit, speedometer, weather + rain check, fuel/coffee along the route, commute alerts.
-4. **Quest mode, cat game, festive looks, streaks and XP**, Cat Club (Purrcast and Zamoled links, shared providers, deep links).
-5. **Settings, updater, About card, data import, polish.** Remove the WebView. Ship 3.0.0.
+**Order changed (owner decision, after the first car test):** the car screen is parked, phone-native goes first. Reason: a sideloaded Android Auto
+navigation app did not appear in Android Auto's launcher on the owner's phone even with Unknown sources on, and there is evidence Android Auto
+checks where a navigation app was installed from (see "Car listing" below). Until that is solved the car work cannot be tested, so it waits.
+
+1. **DONE (2.11.0): native car map and guidance engine** (`NativeCarMap`, `nav/Guidance.kt` with JVM tests, `NavSession`, `Osrm`). The pure
+   Kotlin core in `nav/` is shared by the phone screens below. Not verified on a head unit (parked).
+2. **NEXT: native phone map + navigation (Compose).** First slice: Compose + Kotlin Compose plugin set up, and a `NativeMainActivity` (second launcher
+   entry labelled "Maps and Cats (native)" so the web app stays the default) showing the MapLibre map with GPS follow. Then: search box and results
+   (Photon/Nominatim), pick a place, route sheet with alternatives and ETA, start navigation using `nav/Guidance`, turn banner, voice via `Speaker`,
+   re-centre/compass buttons, avoid highways, walking mode, stops, speed limit, speedometer.
+3. **Places and settings native:** Home/Work/favourites/recents, trips list, drawer settings, servers, themes (dark/light/quest accents).
+4. **Trip extras:** weather and rain check, fuel/coffee along the route, commute alerts, share/save, progress code.
+5. **Quest mode, cat game, festive looks, streaks and XP**, Cat Club (Purrcast and Zamoled links, shared providers, deep links), About card, cat-flavoured voice lines.
+6. **Updater, polish, remove the WebView, ship 3.0.0.**
+7. **PARKED, car:** search and voice destination on the car, "navigate to ..." by name, car polish. Unpark only when the owner says the app is listed in
+   Android Auto (see below). Phone code must keep using the shared `nav/` core so the car can plug in later.
+
+## Car listing (open problem)
+Maps and Cats 2.11.0 is not listed in Android Auto > Customise launcher on the owner's phone (Unknown sources on, cache cleared). Reports from another
+open-source navigation app ([Vela notes](https://github.com/PimpinPumpkin/Vela/blob/main/docs/ANDROID-AUTO.md), [issue 86](https://github.com/PimpinPumpkin/Vela/issues/86))
+say Android Auto logs `CAR.VALIDATOR: Package DENIED` for sideloaded navigation apps. Unconfirmed for this app. Options are in `docs/PLAY-TESTING.md`
+(private Google Play test track) and a one-line adb check: `adb logcat | grep CAR.VALIDATOR`, then reconnect Android Auto.
 
 ## Test loop
 After each stage the owner tries it on the phone and the Essgoo and reports; the next stage starts from that.

@@ -3,7 +3,7 @@
 (() => {
 'use strict';
 
-const APP_VERSION = '2.9.1';
+const APP_VERSION = '2.10.0';
 /* The log catcher: lines go to the shell's diagnostic log (shared only when you tap Share in About). No places, no searches. */
 const diag = (tag, msg) => { try { const t = window.AndroidTrio; if (t && t.diagLog) t.diagLog(tag, String(msg)); } catch {} };
 window.addEventListener('error', e => diag('js-error', (e.message || '') + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
@@ -1441,7 +1441,7 @@ function navTick() {
     const nl0 = steps[Math.min(nav.idx + 1, steps.length - 1)].maneuver.location; dNext = dist(here, [nl0[1], nl0[0]]);
     rest = steps.slice(nav.idx + 2).reduce((a, s) => a + s.distance, 0) + dNext;
   }
-  nav.dNext = dNext;
+  nav.dNext = dNext; nav.restM = rest;
   const next = steps[Math.min(nav.idx + 1, steps.length - 1)], nl = next.maneuver.location;
   if (next.maneuver.type === 'arrive' && dNext < 25) {
     haptic(80); setTimeout(() => haptic(80), 200); speak(catSay('arrive')); toast('😻 You have arrived!', 3500); clearRoute(); return;
@@ -1459,6 +1459,7 @@ function navTick() {
     if (el > 90 && done > 300) { const ratio = Math.max(0.6, Math.min(1.4, (done / el) / routeAvg)); secs = secs / (0.6 * ratio + 0.4); }
     trimTravelled(sn);
   }
+  nav.etaSecs = secs;
   $('#tripEta').textContent = new Date(Date.now() + secs * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   $('#tripLeft').textContent = fmtTime(secs); $('#tripDist').textContent = fmtDist(rest);
   refreshLimit();
@@ -1874,6 +1875,57 @@ if (NATIVE_UPD) {
   }).catch(() => {});
 } else checkUpdates(false);
 
+/* ================= Android Auto (car screen) =================
+   The Android app runs this page off-screen and draws it on the car's display (CarWeb.java, ?car=1). Android Auto
+   draws its own turn banner and ETA, so here the page only does the map, routing and voice, and reports its state. */
+const CAR = (new URLSearchParams(location.search).get('car') === '1' && window.AndroidCar) ? window.AndroidCar : null;
+if (CAR) {
+  document.body.classList.add('car');
+  const LEFT = new Set(['my', 'sg', 'th', 'id', 'jp', 'gb', 'au', 'nz', 'in', 'hk', 'ie', 'za', 'bn', 'mo', 'lk', 'pk', 'bd']);
+  const stopFollow = () => { following = false; $('#locateBtn').classList.remove('on'); if (nav.active) scheduleRecenter(); };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  window.__macCar = {
+    pan(dx, dy) { try { map.panBy([dx, dy], { animate: false }); stopFollow(); } catch {} },
+    zoomBy(f) { try { map.easeTo({ zoom: Math.max(2, Math.min(19, map.getZoom() + Math.log2(f))), duration: 180 }); stopFollow(); } catch {} },
+    freeLook() { stopFollow(); },
+    recenter() { if (!me) return; following = true; $('#locateBtn').classList.add('on'); if (nav.active) navCamera(500); else map.easeTo({ center: [me.lon, me.lat], zoom: Math.max(map.getZoom(), 15.5) }); },
+    stop() { try { if (nav.active) endNavigation(); else if (nav.dest) clearRoute(); } catch {} },
+    async go(lat, lon, name) {
+      try {
+        if (nav.active) stopNav(true);
+        for (let i = 0; i < 60 && !me; i++) { if (i === 0) startLocation(); await wait(500); }
+        if (!me) return CAR.message('No GPS yet. Check Location is on and try again.');
+        await selectPlace({ name: name || 'Destination', sub: '', lat: +lat, lon: +lon }, { quiet: true });
+        if (!nav.routes.length) return CAR.message('No route found to ' + (name || 'there') + '.');
+        $('#startNav').click();
+      } catch (e) { CAR.message('Could not start navigation.'); }
+    },
+    sendPlaces() {
+      const out = [], seen = new Set();
+      const add = (label, p) => { if (!p || !isFinite(p.lat) || !isFinite(p.lon)) return; const k = p.lat.toFixed(4) + p.lon.toFixed(4); if (seen.has(k)) return; seen.add(k); out.push({ label, name: p.name || label, sub: p.sub || '', lat: p.lat, lon: p.lon }); };
+      add('Home', S.saved.home); add('Work', S.saved.work);
+      S.saved.favs.forEach(p => add('', p)); S.recents.forEach(p => add('', p));
+      CAR.places(JSON.stringify(out.slice(0, 12)));
+    },
+  };
+  // Report guidance to the car about once a second, only when it changed (the car shows its own banner and ETA).
+  let lastState = '';
+  setInterval(() => {
+    try {
+      let o = { active: false };
+      if (nav.active && nav.steps?.length) {
+        const nx = nav.steps[Math.min(nav.idx + 1, nav.steps.length - 1)], m = nx.maneuver || {};
+        const d = isFinite(nav.dNext) ? nav.dNext : 0;
+        o = { active: true, dist: d < 100 ? Math.round(d / 10) * 10 : d < 1000 ? Math.round(d / 50) * 50 : Math.round(d / 100) * 100,
+          text: instr(nx), road: nx.name || '', type: m.type || '', mod: m.modifier || '', exit: m.exit || 0,
+          rest: Math.round((nav.restM || 0) / 100) * 100, secs: Math.round((nav.etaSecs || 0) / 30) * 30,
+          dest: nav.dest?.name || '', left: LEFT.has((S.country?.cc || '').toLowerCase()) };
+      }
+      const j = JSON.stringify(o); if (j !== lastState) { lastState = j; CAR.state(j); }
+    } catch {}
+  }, 1000);
+}
+
 /* ================= boot ================= */
 // Android back button hook: close drawer / stop nav / close route first, otherwise let the app exit.
 window.__macBack = () => {
@@ -1888,6 +1940,7 @@ initMap().then(() => {
   if (S.theme === 'quest') setQuest(true);
   startLocation(); if (S.sim) setSim(true);
   window.__macCheckPending();
+  if (CAR) CAR.ready();
   window.__mac = { drawRoutes, burst, showSkeleton, showEmpty, map, S, nav, quest, onPos, selectPlace, catSay, limit, parseLimit, startNavTest: () => $('#startNav').click(), spawnCat, catchCat, festiveNow, applyFestive, segmentByScript, blendSearch, webSearch, pageCoords, relevance, mergeRank, getMe: () => me };
 });
 })();

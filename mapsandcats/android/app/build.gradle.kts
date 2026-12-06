@@ -7,8 +7,8 @@ android {
         applicationId = "app.mapsandcats"
         minSdk = 24
         targetSdk = 34
-        versionCode = 19
-        versionName = "2.9.1"
+        versionCode = 20
+        versionName = "2.10.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -48,4 +48,7 @@ val copyWeb by tasks.registering(Copy::class) {
 }
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach { dependsOn(copyWeb) }
 
-dependencies { implementation("androidx.webkit:webkit:1.11.0") }
+dependencies {
+    implementation("androidx.webkit:webkit:1.11.0")
+    implementation("androidx.car.app:app:1.4.0")   // Android Auto: navigation templates and the car's drawing surface
+}

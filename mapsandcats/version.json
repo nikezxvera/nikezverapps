@@ -1,1 +1,1 @@
-{ "version": "2.9.1", "notes": "Fixes 'Unexpected download address' when updating in the app (the project moved to a new GitHub name). If your installed version shows the error, install this one by hand once; after that updates work in the app." }
+{ "version": "2.10.0", "notes": "Android Auto: navigate on your car screen (sideloaded), with natural voice that ducks your music" }

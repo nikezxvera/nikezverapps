@@ -567,3 +567,7 @@ body[data-theme="light"] .burst.flakes svg { stroke: #3d6a99; }
 
 /* rare festive cats on the Quest map: bigger, no glow */
 .cat span.rf { width: 54px; height: 54px; margin: -5px; }
+
+/* Android Auto: the car draws its own buttons, turn banner and ETA over the map, so the page shows only the map. */
+body.car #topbar, body.car #results, body.car #resultStrip, body.car #navBanner, body.car #tripBar, body.car #fabs,
+body.car #sheet, body.car #along, body.car #commuteBanner, body.car #scale, body.car #snow, body.car #toast { display: none !important; }

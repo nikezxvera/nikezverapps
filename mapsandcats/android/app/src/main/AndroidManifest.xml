@@ -10,6 +10,12 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
+    <!-- Android Auto: the app draws a navigation map on the car screen (see CarMapService) and keeps location/voice alive while it does. -->
+    <uses-permission android:name="androidx.car.app.NAVIGATION_TEMPLATES" />
+    <uses-permission android:name="androidx.car.app.ACCESS_SURFACE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+
     <!-- Android 11+: lets the app see/bind the phone's text-to-speech engine -->
     <queries>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
@@ -23,6 +29,8 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="Maps and Cats"
         android:theme="@style/Theme.MapsAndCats">
+        <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc" />
+        <meta-data android:name="androidx.car.app.minCarApiLevel" android:value="1" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -41,6 +49,19 @@
                 <data android:scheme="mapsandcats" android:host="place" />
             </intent-filter>
         </activity>
+        <!-- Android Auto: sideload only (Android Auto > Developer settings > Unknown sources). -->
+        <service android:name=".CarMapService" android:exported="true">
+            <intent-filter>
+                <action android:name="androidx.car.app.CarAppService" />
+                <category android:name="androidx.car.app.category.NAVIGATION" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="androidx.car.app.action.NAVIGATE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="geo" />
+            </intent-filter>
+        </service>
+        <service android:name=".CarKeepAlive" android:exported="false" android:foregroundServiceType="location" />
         <!-- Read-only counts for the shared Cat Club (see docs/TRIO.md). -->
         <provider android:name=".CatClubProvider" android:authorities="app.mapsandcats.catclub" android:exported="true" />
         <receiver android:name=".ApkUpdater$InstallReceiver" android:exported="false" />

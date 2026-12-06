@@ -1,6 +1,6 @@
 /* Maps and Cats service worker — offline shell + over-the-air updates.
    Bump VERSION (and APP_VERSION in app.js, version.json) to ship an update. */
-const VERSION = '2.9.1';
+const VERSION = '2.10.0';
 const CACHE = 'mapsandcats-' + VERSION;
 const SHELL = [
   './', 'index.html', 'app.css', 'app.js', 'icons.js', 'placenames.js', 'streak.js', 'festive.js', 'commute.js', 'savecode.js', 'progress.js', 'manifest.webmanifest',

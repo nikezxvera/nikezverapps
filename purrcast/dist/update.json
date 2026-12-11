@@ -1,7 +1,7 @@
 {
-  "versionCode": 30,
-  "versionName": "2.8.0",
+  "versionCode": 31,
+  "versionName": "2.9.0",
   "apkUrl": "https://raw.githubusercontent.com/VK-VfX/nikezverapps/main/purrcast/dist/skypix.apk",
-  "sha256": "9e221bd03cad9dd70827acfd0772eeb66f4c89e9c69dc79e5d7b99b1676284b0",
-  "notes": "New weather cats: 23 reactions (a standing cat in perfect weather, sunny patch, cosy rain, rainbow, windy, hazy, disaster and more) drawn from Google Noto cats, on every widget and card. They wear the festive look too: Doomsday Week hood and mask, Christmas Week Santa hat."
+  "sha256": "71838a76829dd1d403bb33e82e7f8169f9608580a163571b364e10e019bd9611",
+  "notes": "Streak notifications: a gentle nudge at 8 pm on days you haven't opened the app yet (day 2+), and a one-time celebration when your streak hits 7, 14, 30, 50, or 100 days. Widget service notification trimmed down."
 }

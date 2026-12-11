@@ -7,9 +7,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Bump both for every release; the in-app updater compares VERSION_CODE (it must always go up).
-VERSION_CODE=30
-VERSION_NAME=2.8.0
-RELEASE_NOTES="New weather cats: 23 reactions (a standing cat in perfect weather, sunny patch, cosy rain, rainbow, windy, hazy, disaster and more) drawn from Google Noto cats, on every widget and card. They wear the festive look too: Doomsday Week hood and mask, Christmas Week Santa hat."
+VERSION_CODE=31
+VERSION_NAME=2.9.0
+RELEASE_NOTES="Streak notifications: a gentle nudge at 8 pm on days you haven't opened the app yet (day 2+), and a one-time celebration when your streak hits 7, 14, 30, 50, or 100 days. Widget service notification trimmed down."
 UPDATE_BASE=https://raw.githubusercontent.com/VK-VfX/nikezverapps/main/purrcast/dist
 
 DEPS=build/deps

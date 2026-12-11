@@ -304,8 +304,8 @@ public final class Jobs {
             Intent open = new Intent(this, MainActivity.class).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             Notification n = new Notification.Builder(this, "anim")
                     .setSmallIcon(R.drawable.ic_stat_weather)
-                    .setContentTitle("Purrcast keeps your widgets live")
-                    .setContentText("Clocks, animations and weather. Manage in Purrcast settings")
+                    .setContentTitle("Keeping widgets live")
+                    .setContentText("Tap to manage")
                     .setContentIntent(PendingIntent.getActivity(this, 21, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
                     .setOngoing(true)
                     .build();

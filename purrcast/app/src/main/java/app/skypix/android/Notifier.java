@@ -32,7 +32,9 @@ final class Notifier {
     static final String CH_MORNING = "morning";
     static final String CH_UPDATES = "updates";
     static final String CH_COMMUTE = "commute";
-    private static final int ID_NEWS = 1001, ID_MORNING = 1002, ID_UPDATE = 1003, ID_COMMUTE = 1010;
+    static final String CH_STREAK = "streak";
+    private static final int ID_NEWS = 1001, ID_MORNING = 1002, ID_UPDATE = 1003, ID_COMMUTE = 1010, ID_STREAK = 1020;
+    private static final int[] STREAK_MILESTONES = {7, 14, 30, 50, 100};
 
     static void ensureChannels(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
@@ -56,7 +58,11 @@ final class Notifier {
         updates.setShowBadge(false);
         NotificationChannel commute = new NotificationChannel(CH_COMMUTE, "Commute rain check", NotificationManager.IMPORTANCE_HIGH);
         commute.setDescription("A heads-up before you leave when rain will meet your trip");
+        NotificationChannel streak = new NotificationChannel(CH_STREAK, "Cat Club streaks", NotificationManager.IMPORTANCE_DEFAULT);
+        streak.setDescription("Evening nudges and milestone celebrations for your daily streak");
+        streak.setShowBadge(false);
         nm.createNotificationChannel(commute);
+        nm.createNotificationChannel(streak);
         nm.createNotificationChannel(alerts);
         nm.createNotificationChannel(emergency);
         nm.createNotificationChannel(news);
@@ -181,6 +187,50 @@ final class Notifier {
             if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH);
             post(c, ID_COMMUTE + slot, b.build());
         }
+    }
+
+    /** Evening nudge at 8 pm when the streak is active but the app hasn't been opened today. */
+    static void streakReminder(Context c) {
+        int s = Store.streak(c);
+        if (s < 2 || !Store.notificationsAllowed(c) || inQuietHours(c)) return;
+        if (Store.streakLast(c) == Store.dayNumber()) return;
+        if (!Store.markSeen(c, "streak:remind:" + Store.dayNumber())) return;
+        ensureChannels(c);
+        Notification.Builder b = builder(c, CH_STREAK);
+        b.setSmallIcon(R.drawable.ic_stat_weather)
+                .setContentTitle("Day " + s + " — still going?")
+                .setContentText("Open Purrcast before midnight to keep your streak alive.")
+                .setAutoCancel(true)
+                .setShowWhen(false)
+                .setCategory(Notification.CATEGORY_REMINDER)
+                .setContentIntent(open(c, 20));
+        post(c, ID_STREAK, b.build());
+    }
+
+    /** Fires once per milestone (7, 14, 30, 50, 100) the first time the streak reaches it. */
+    static void checkStreakMilestone(Context c, int streak) {
+        for (int m : STREAK_MILESTONES) {
+            if (streak < m) break;
+            if (!Store.markSeen(c, "streak:milestone:" + m)) continue;
+            ensureChannels(c);
+            Notification.Builder b = builder(c, CH_STREAK);
+            b.setSmallIcon(R.drawable.ic_stat_weather)
+                    .setContentTitle("Day " + m + "!")
+                    .setContentText(streakMilestoneBody(m))
+                    .setAutoCancel(true)
+                    .setShowWhen(false)
+                    .setCategory(Notification.CATEGORY_STATUS)
+                    .setContentIntent(open(c, 22));
+            post(c, ID_STREAK + m, b.build());
+        }
+    }
+
+    private static String streakMilestoneBody(int days) {
+        if (days >= 100) return "One hundred days. Your cat is unstoppable.";
+        if (days >= 50)  return "Fifty days in. Legendary territory.";
+        if (days >= 30)  return "One month. That is a serious streak.";
+        if (days >= 14)  return "Two weeks — your streak is heating up.";
+        return "One week in. Your cat is on a roll.";
     }
 
     static void updateAvailable(Context c, String versionName, String notes) {

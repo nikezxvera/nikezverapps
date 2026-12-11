@@ -283,6 +283,7 @@ public final class Jobs {
                 String act = i.getAction();
                 if (Intent.ACTION_TIME_TICK.equals(act)) {
                     tickClocks(c);
+                    if (Calendar.getInstance().get(Calendar.HOUR_OF_DAY) == 20) Notifier.streakReminder(c);
                     return;
                 }
                 tickClocks(c);

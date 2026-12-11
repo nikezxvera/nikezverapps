@@ -158,6 +158,7 @@ public class MainActivity extends Activity {
         super.onResume();
         Ui.animStartMs = android.os.SystemClock.uptimeMillis();
         Store.touchStreak(this);
+        Notifier.checkStreakMilestone(this, Store.streak(this));
         Store.applyHero(this);
         rebuild();
         Jobs.sync(this);

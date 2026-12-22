@@ -15,7 +15,6 @@ import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.TextView;
 
 import app.skypix.core.Cards;
 import app.skypix.core.Variants;
@@ -32,7 +31,6 @@ public final class PlaceConfigActivity extends Activity {
     private int bg;
     private String placeId = "";
     private ImageView preview;
-    private final Ui.Btn[] bgButtons = new Ui.Btn[3];
     private LinearLayout placeBox;
 
     @Override
@@ -65,14 +63,12 @@ public final class PlaceConfigActivity extends Activity {
             getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         }
 
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout col = Kit.column(this);
         int pad = Ui.dp(this, 20);
-        col.setPadding(pad, Ui.dp(this, 36), pad, pad);
-
-        col.addView(Ui.text(this, "Widget settings", 30, 500, Ui.onSurface(this)));
+        col.setPadding(pad, Ui.dp(this, 24), pad, pad);
+        col.addView(Kit.head(this, "Widget settings", 36, Ui.onSurface(this)));
         String name = variant >= 0 ? Variants.TITLE[variant] : "Widget";
-        col.addView(Ui.text(this, name + ". Touch and hold the widget any time to come back here.", 14.5f, 400, Ui.onSurfaceVar(this)), lp(6));
+        col.addView(Kit.body(this, name + ". Touch and hold the widget any time to come back here.", 15, false, Ui.onSurfaceVar(this)), lp(6));
 
         preview = new ImageView(this);
         preview.setAdjustViewBounds(true);
@@ -84,42 +80,27 @@ public final class PlaceConfigActivity extends Activity {
         });
         col.addView(preview, lp(18));
 
-        col.addView(Ui.text(this, "Background", 15, 500, Ui.primary(this)), lp(24));
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        String[] names = {"Solid", "Glass", "Clear"};
-        for (int i = 0; i < 3; i++) {
-            final int mode = i;
-            bgButtons[i] = new Ui.Btn(this, names[i], bg == i);
-            bgButtons[i].setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) {
-                    bg = mode;
-                    for (int k = 0; k < 3; k++) bgButtons[k].setFilled(k == bg);
-                    refreshPreview();
-                }
-            });
-            row.addView(bgButtons[i], new LinearLayout.LayoutParams(-2, -2));
-        }
-        col.addView(row, lp(8));
-        col.addView(Ui.text(this, "Solid is a full card, Glass lets the wallpaper show through, and Clear is fully see-through in dark mode (frosted glass in light mode).", 13, 400, Ui.onSurfaceVar(this)), lp(6));
+        col.addView(Kit.head(this, "Background", 21, Ui.primary(this)), lp(24));
+        Kit.Segments seg = new Kit.Segments(this, new String[]{"Solid", "Glass", "Clear"}, new Kit.Segments.Picked() {
+            @Override public void pick(int i) {
+                bg = i;
+                refreshPreview();
+            }
+        });
+        seg.set(Math.max(0, Math.min(2, bg)), false);
+        col.addView(seg, lp(10));
+        col.addView(Kit.body(this, "Solid is a full card, Glass lets the wallpaper show through, and Clear is fully see-through in dark mode (frosted glass in light mode).", 15, false, Ui.onSurfaceVar(this)), lp(10));
 
         final List<Places.Saved> saved = Places.list(this);
         if (!saved.isEmpty()) {
-            col.addView(Ui.text(this, "Place", 15, 500, Ui.primary(this)), lp(24));
+            col.addView(Kit.head(this, "Place", 21, Ui.primary(this)), lp(24));
             placeBox = new LinearLayout(this);
             placeBox.setOrientation(LinearLayout.VERTICAL);
             col.addView(placeBox, lp(8));
             buildPlaces();
         }
 
-        LinearLayout done = new LinearLayout(this);
-        done.setGravity(android.view.Gravity.END);
-        Ui.Btn ok = new Ui.Btn(this, "Done", true);
-        ok.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { save(); }
-        });
-        done.addView(ok, new LinearLayout.LayoutParams(-2, -2));
-        col.addView(done, lp(24));
+        col.addView(Kit.button(this, "Save", true, new View.OnClickListener() { @Override public void onClick(View v) { save(); } }), lp(24));
 
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(Ui.bg(this));
@@ -142,14 +123,16 @@ public final class PlaceConfigActivity extends Activity {
 
     private void addPlaceRow(String title, String sub, final String id) {
         boolean on = id.equals(placeId);
-        LinearLayout row = new LinearLayout(this);
+        Kit.Tap row = new Kit.Tap(this);
         row.setOrientation(LinearLayout.VERTICAL);
-        row.setPadding(Ui.dp(this, 20), Ui.dp(this, 14), Ui.dp(this, 20), Ui.dp(this, 14));
-        row.setBackground(Ui.surface(this, on ? Ui.primaryContainer(this) : Ui.container(this), Ui.CARD));
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(Ui.dp(this, 68));
+        row.setPadding(Ui.dp(this, 20), Ui.dp(this, 12), Ui.dp(this, 20), Ui.dp(this, 12));
+        row.setBackground(Kit.round(this, on ? Ui.primaryContainer(this) : Ui.container(this), 24));
+        row.setSelected(on);
         int ink = on ? Ui.onPrimaryContainer(this) : Ui.onSurface(this);
-        row.addView(Ui.text(this, title, 16.5f, 500, ink));
-        row.addView(Ui.text(this, sub, 13.5f, 400, on ? ink : Ui.onSurfaceVar(this)));
-        row.setClickable(true);
+        row.addView(Kit.body(this, title, 16, true, ink));
+        row.addView(Kit.body(this, sub, 15, false, on ? ink : Ui.onSurfaceVar(this)));
         row.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 placeId = id;

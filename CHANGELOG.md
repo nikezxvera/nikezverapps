@@ -6,6 +6,11 @@ Newest first. Built from the git history and Zamoled's release notes. Entries fo
 
 ## Purrcast
 
+- **3.0.0** (not released yet): A new look in three pages at the bottom of the screen: Today, Places and Settings. A big sky card with the cat, one tip that matters today, and a Places page where every saved place shows its own weather.
+  - Faster: pages change in place instead of being drawn again, so your scroll position stays. Loading weather, streaks and widgets happens in the background, and cards only animate while you can see them.
+  - Sheets you can drag closed replace every pop-up. Adding a place searches as you type. The commute check has two plain switches, one for each trip.
+  - Fixed: a refresh loop when offline, streak milestones celebrated twice, no streak reminder without a widget on the home screen, stopped updates that never tried again, an update button stuck on "busy", and crashes from pop-ups opening on a closed screen.
+  - The unlock animation reuses its frames when the weather has not changed.
 - **2.9.0**: Streak notifications: a gentle nudge at 8 pm on days you haven't opened the app yet (from day 2), and a one-time celebration at 7, 14, 30, 50 and 100 days. The widget service notification is trimmed down.
 - **2.8.0**: New weather cats: 23 reactions built from Google Noto cats (a standing cat in perfect weather, sunny patch, cosy rain, rainbow, breezy, windy, hazy, disaster, sleepy and more) replace the old weather faces on every card and widget. The festive looks carry over: Doomsday Week hood and mask, Christmas Week Santa hat. The hero cat stays on the streak card.
 - **2.7.0**: Festive 2026: a Doom Claus hero cat, Doomsday Week (14 to 20 Dec) and Christmas Week (21 to 27 Dec) with countdowns and a festive card, falling snow, the plain Noto cat paired with a Santa cat and Santa in Christmas Week. Three switches in Settings: Festive look, Doomsday Week, Falling snow. Ends 3 Jan 2027.

@@ -28,6 +28,12 @@ Locked cats show as silhouettes with a hint ("Somewhere it's snowing..."), a pro
 1. Streak counter (DONE, v1.0.8). Next: collection book with tropical + highland unlocks, streak rewards, cat of the day.
 2. World tour postcards (saved places and geocoding now exist, so this is mostly a city list plus unlock logic).
 
+## The three pages (v3.0.0, on the development branch until the owner releases it)
+- Today, Places and Settings, each built once and then changed in place (`Page.bind`). Never empty a page to draw it again: `NoRebuildTest` checks this.
+- Shared pieces: `Kit` (text, cards, rows, buttons), `SheetView` + `Sheets` (everything that used to be a pop-up), `Motion` (press, rise, page, switch), `Work` (one background thread).
+- Clock widgets still draw the time into their picture. A live `TextClock` was looked at and left out: launchers stretch the picture to the real widget size, so live text would slide away from the date when the phone is turned sideways.
+- Next: check slow frames on a phone (Settings, Log for bug reports, line "frames"), then the plain-Java collection book.
+
 ## Built so far (v1.0.8, uncommitted-to-release until built)
 - Streak counter (app card: days in a row, last 7 days, cat that gets cooler as the streak grows).
 - Rain in minutes (Nowcast from Open-Meteo minutely_15; note: outside Europe/N. America/Japan the 15-minute data is interpolated from hourly, so approximate) + "Rain soon" widget (2x2, 4x2) + "Rain in ~N min: grab the umbrella" alert.

@@ -33,7 +33,9 @@ public final class Jobs {
     static final int ID_PERIODIC = 1, ID_KICK = 2, ID_NEWS = 3, ID_MORNING = 4, ID_COMMUTE = 5;
     /** The Cat News bulletin goes out on every Nth hour of the day. */
     static final int NEWS_EVERY_HOURS = 2;
-    static final String ACTION_NEWS = "app.skypix.NEWS", ACTION_MORNING = "app.skypix.MORNING", ACTION_COMMUTE = "app.skypix.COMMUTE";
+    static final String ACTION_NEWS = "app.skypix.NEWS", ACTION_MORNING = "app.skypix.MORNING", ACTION_COMMUTE = "app.skypix.COMMUTE", ACTION_STREAK = "app.skypix.STREAK";
+    /** The streak nudge goes out around 8 pm. */
+    static final int STREAK_HOUR = 20;
     private static final long PERIOD_MS = 30 * 60 * 1000L;
 
     /** Makes the scheduled work match what's enabled: widgets present, alerts, hourly briefing. */
@@ -72,6 +74,7 @@ public final class Jobs {
             else cancelAlarm(app, ACTION_MORNING, 1);
             if (Store.commute(app) && Store.anyLocation(app)) scheduleCommuteAlarm(app);
             else cancelAlarm(app, ACTION_COMMUTE, 2);
+            scheduleStreakAlarm(app);
         } catch (Throwable t) {
             Ui.report("Jobs.alarm", t);
         }
@@ -138,6 +141,17 @@ public final class Jobs {
         set(app, c.getTimeInMillis(), alarmIntent(app, ACTION_MORNING, 1));
     }
 
+    /** The evening streak nudge. It used to hang on a check every minute that only ran while there was a widget. */
+    static void scheduleStreakAlarm(Context app) {
+        Calendar c = Calendar.getInstance();
+        c.set(Calendar.HOUR_OF_DAY, STREAK_HOUR);
+        c.set(Calendar.MINUTE, 0);
+        c.set(Calendar.SECOND, 40);
+        c.set(Calendar.MILLISECOND, 0);
+        if (c.getTimeInMillis() <= System.currentTimeMillis() + 60000L) c.add(Calendar.DAY_OF_YEAR, 1);
+        set(app, c.getTimeInMillis(), alarmIntent(app, ACTION_STREAK, 3));
+    }
+
     /** Next commute heads-up: {@link Store#COMMUTE_LEAD_MIN} minutes before the earliest enabled leave time (skipping weekends if chosen). */
     static void scheduleCommuteAlarm(Context app) {
         long now = System.currentTimeMillis();
@@ -185,11 +199,13 @@ public final class Jobs {
     }
 
     public static final class UpdateService extends JobService {
+        private final java.util.HashMap<Integer, Thread> running = new java.util.HashMap<Integer, Thread>();
+
         @Override
         public boolean onStartJob(final JobParameters params) {
             final Context app = getApplicationContext();
             final int id = params.getJobId();
-            new Thread(new Runnable() {
+            Thread t = new Thread(new Runnable() {
                 @Override public void run() {
                     try {
                         if (id == ID_NEWS) {
@@ -203,16 +219,27 @@ public final class Jobs {
                         }
                     } catch (Throwable ignored) {
                     } finally {
-                        jobFinished(params, false);
+                        boolean mine;
+                        synchronized (running) {
+                            mine = running.get(id) == Thread.currentThread();
+                            if (mine) running.remove(id);
+                        }
+                        if (mine) jobFinished(params, false);   // Android already ended a stopped job itself
                     }
                 }
-            }, "skypix-update").start();
+            }, "skypix-update");
+            synchronized (running) { running.put(id, t); }
+            t.start();
             return true;
         }
 
+        /** Android wants the job to stop (no network, too long): stop the download and ask for another turn. */
         @Override
         public boolean onStopJob(JobParameters params) {
-            return false;
+            Thread t;
+            synchronized (running) { t = running.remove(params.getJobId()); }
+            if (t != null) t.interrupt();
+            return true;
         }
     }
 
@@ -283,7 +310,6 @@ public final class Jobs {
                 String act = i.getAction();
                 if (Intent.ACTION_TIME_TICK.equals(act)) {
                     tickClocks(c);
-                    if (Calendar.getInstance().get(Calendar.HOUR_OF_DAY) == 20) Notifier.streakReminder(c);
                     return;
                 }
                 tickClocks(c);
@@ -360,6 +386,9 @@ public final class Jobs {
                         scheduleCommuteAlarm(app);
                         scheduleJob(app, ID_COMMUTE);
                     }
+                } else if (ACTION_STREAK.equals(action)) {
+                    scheduleStreakAlarm(app);
+                    Notifier.streakReminder(app);
                 } else if (Store.hourly(app)) {
                     scheduleNewsAlarm(app);
                     scheduleJob(app, ID_NEWS);

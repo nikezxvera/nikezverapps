@@ -110,6 +110,42 @@ final class Diag {
         c.startActivity(Intent.createChooser(send, "Share Purrcast log").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
+    // ---- slow pictures: counted on the phone, written to the log when a page is left ----
+    private static String page = "";
+    private static int frames, slow;
+
+    /** Counts every picture this window draws and how many took longer than one screen refresh. */
+    static void watchFrames(final android.app.Activity a) {
+        try {
+            a.getWindow().addOnFrameMetricsAvailableListener(new android.view.Window.OnFrameMetricsAvailableListener() {
+                @Override public void onFrameMetricsAvailable(android.view.Window w, android.view.FrameMetrics m, int dropped) {
+                    if (m.getMetric(android.view.FrameMetrics.FIRST_DRAW_FRAME) == 1) return;
+                    long limit = Build.VERSION.SDK_INT >= 31 ? m.getMetric(android.view.FrameMetrics.DEADLINE) : 16700000L;
+                    frames += 1 + dropped;
+                    slow += dropped;
+                    if (m.getMetric(android.view.FrameMetrics.TOTAL_DURATION) > Math.max(limit, 8000000L)) slow++;
+                }
+            }, new android.os.Handler(android.os.Looper.getMainLooper()));
+        } catch (Throwable t) {
+            log(a, "frames", "not available: " + t);
+        }
+    }
+
+    static String frameLine(String page, int frames, int slow) {
+        return page + " " + frames + ", slow " + slow + String.format(Locale.US, " (%.1f%%)", frames == 0 ? 0f : slow * 100f / frames);
+    }
+
+    /** Call when a page opens (its name) and when the app is left (""). */
+    static void framesFor(final Context c, String next) {
+        if (frames >= 30 && page.length() > 0) {
+            final String line = frameLine(page, frames, slow);
+            Work.run(new Runnable() { @Override public void run() { log(c.getApplicationContext(), "frames", line); } });
+        }
+        page = next;
+        frames = 0;
+        slow = 0;
+    }
+
     static void clear(Context c) {
         init(c);
         synchronized (LOCK) { file.delete(); }

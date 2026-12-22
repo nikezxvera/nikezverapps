@@ -35,9 +35,6 @@ import java.security.MessageDigest;
 final class AppUpdate {
     private AppUpdate() {}
 
-    /** Where releases are published (a public repo; only this host is contacted). */
-    static final String BASE = "https://raw.githubusercontent.com/VK-VfX/nikezverapps/main/purrcast/dist/";
-
     static final class Info {
         long code;
         String name = "";
@@ -55,6 +52,15 @@ final class AppUpdate {
     /** Human-readable state for the settings row. */
     static volatile String status = "";
     static volatile boolean busy;
+    /** True while one of our own threads is at work; after that only Android's installer can still be busy. */
+    static volatile boolean downloading;
+
+    /** Back in the app with nothing of ours running: if Android's install question was dismissed, the button works again. */
+    static void settle() {
+        if (!busy && !status.startsWith("Waiting")) return;
+        busy = false;
+        status = available == null ? "" : "Not installed yet. Tap Install to try again";
+    }
 
     static long installedCode(Context c) {
         try {
@@ -75,12 +81,12 @@ final class AppUpdate {
 
     /** Network call: returns the newer release, or null when this build is current. Never call on the main thread. */
     static Info check(Context c) throws Exception {
-        String json = Net.get(BASE + "update.json");
+        String json = Links.raw("purrcast/dist/update.json");
         JSONObject o = new JSONObject(json);
         Info i = new Info();
         i.code = o.getLong("versionCode");
         i.name = o.optString("versionName", String.valueOf(i.code));
-        i.url = o.optString("apkUrl", BASE + "skypix.apk");
+        i.url = o.optString("apkUrl", "https://raw.githubusercontent.com/nikezxvera/nikezverapps/main/purrcast/dist/skypix.apk");
         i.sha256 = o.optString("sha256", "");
         i.notes = o.optString("notes", "");
         Store.setLastUpdateCheck(c, System.currentTimeMillis());

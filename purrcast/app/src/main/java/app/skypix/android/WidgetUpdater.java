@@ -24,6 +24,14 @@ final class WidgetUpdater {
         return (int) Math.min(2600000L, Math.max(900000L, (long) (dm.widthPixels * (long) dm.heightPixels * 0.55)));
     }
 
+    /** Redraws every widget in the background, once, shortly after the last change. For anything the user taps. */
+    static void updateSoon(Context ctx) {
+        final Context app = ctx.getApplicationContext();
+        Work.debounce("widgets", 300, new Runnable() {
+            @Override public void run() { updateAll(app); }
+        });
+    }
+
     static void updateAll(Context ctx) {
         Context app = ctx.getApplicationContext();
         Store.applyHero(app);
@@ -153,6 +161,15 @@ final class WidgetUpdater {
         return new int[]{Math.min(w, 700), Math.min(h, 700)};
     }
 
+    /** The last frames sent to each widget; Android may take them back whenever it needs the memory. */
+    private static final class Flip {
+        final String key;
+        final java.lang.ref.SoftReference<RemoteViews> views;
+        Flip(String key, RemoteViews v) { this.key = key; views = new java.lang.ref.SoftReference<RemoteViews>(v); }
+    }
+    private static final java.util.Map<Integer, Flip> FLIPS = new java.util.concurrent.ConcurrentHashMap<Integer, Flip>();
+    private static int[] frameIds;
+
     static final int ANIM_FRAMES = 33;
     static final int ANIM_INTERVAL_MS = 150;
 
@@ -191,11 +208,27 @@ final class WidgetUpdater {
         float u = u0 * scale;
         int pw = Math.max(1, Math.round(w * u)), ph = Math.max(1, Math.round(h * u));
 
+        // same weather, hour, place, size and theme as last time: send the same frames again instead of drawing 33 new ones
+        String key = kind + "|" + pw + "x" + ph + "|" + dark + "|" + d.units.fahrenheit + d.units.mph + d.units.h24 + "|" + d.bgAlpha + d.transparentDark + d.youTop + "," + d.youP0
+                + "|" + app.skypix.core.Glyphs.cats + app.skypix.core.Glyphs.festiveLook + "|" + (d.weather == null ? 0 : d.weather.fetchedAtMs) + "|" + (d.place == null ? "" : d.place.title())
+                + "|" + d.nowSec / (hourOnly(kind) ? 3600L : 300L);
+        Flip old = FLIPS.get(id);
+        RemoteViews kept = old != null && old.key.equals(key) ? old.views.get() : null;
+        if (kept != null) {
+            m.updateAppWidget(id, kept);
+            return;
+        }
+        FLIPS.remove(id);
+
         RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_anim);
+        if (frameIds == null) {
+            int[] ids = new int[ANIM_FRAMES];
+            for (int i = 0; i < ANIM_FRAMES; i++) ids[i] = ctx.getResources().getIdentifier("f" + i, "id", ctx.getPackageName());
+            frameIds = ids;
+        }
         for (int i = 0; i < ANIM_FRAMES; i++) {
             d.anim = i * ANIM_INTERVAL_MS / 1000f;
-            int fid = ctx.getResources().getIdentifier("f" + i, "id", ctx.getPackageName());
-            rv.setImageViewBitmap(fid, draw(kind, w, h, u, pw, ph, dark, d));
+            rv.setImageViewBitmap(frameIds[i], draw(kind, w, h, u, pw, ph, dark, d));
         }
         d.anim = -1;
         rv.setContentDescription(R.id.root, Cards.describe(kind, d));
@@ -204,7 +237,13 @@ final class WidgetUpdater {
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         rv.setOnClickPendingIntent(R.id.root, PendingIntent.getActivity(ctx, 100 + variant, in,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        FLIPS.put(id, new Flip(key, rv));
         m.updateAppWidget(id, rv);
+    }
+
+    /** Cards that only change with the hour; the others count minutes ("rain in 20 min", daylight left). */
+    private static boolean hourOnly(int kind) {
+        return kind == Cards.NOW || kind == Cards.NOW_WIDE || kind == Cards.ICON || kind == Cards.BIG || kind == Cards.CLASSIC || kind == Cards.FORECAST || kind == Cards.LINE_DAILY;
     }
 
     static Bitmap draw(int kind, int wDp, int hDp, float u, int pw, int ph, boolean dark, Cards.Data d) {

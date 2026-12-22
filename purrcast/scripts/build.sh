@@ -7,10 +7,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Bump both for every release; the in-app updater compares VERSION_CODE (it must always go up).
-VERSION_CODE=31
-VERSION_NAME=2.9.0
-RELEASE_NOTES="Streak notifications: a gentle nudge at 8 pm on days you haven't opened the app yet (day 2+), and a one-time celebration when your streak hits 7, 14, 30, 50, or 100 days. Widget service notification trimmed down."
-UPDATE_BASE=https://raw.githubusercontent.com/VK-VfX/nikezverapps/main/purrcast/dist
+VERSION_CODE=32
+VERSION_NAME=3.0.0
+RELEASE_NOTES="A new look in three pages: Today, Places and Settings. Pages change in place, so nothing jumps while you scroll. New sheets instead of pop-ups, search for a place as you type, and a streak reminder that comes even without a widget. Fixes a refresh loop when you are offline."
+UPDATE_BASE=https://raw.githubusercontent.com/nikezxvera/nikezverapps/main/purrcast/dist
 
 DEPS=build/deps
 mkdir -p "$DEPS" build/gen build/classes build/dex dist

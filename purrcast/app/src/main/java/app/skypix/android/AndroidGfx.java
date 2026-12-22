@@ -20,7 +20,11 @@ final class AndroidGfx implements Gfx {
     private static final HashMap<int[], Bitmap> SPRITES = new HashMap<int[], Bitmap>();
     private static Typeface[] faces;
     private static android.content.res.Resources res;
-    private static final HashMap<String, Bitmap> EMOJI = new HashMap<String, Bitmap>();
+    /** Cat pictures, at most 24 MB of them: the least used ones go first and are read again when needed. */
+    private static final android.util.LruCache<String, Bitmap> EMOJI = new android.util.LruCache<String, Bitmap>(24 * 1024 * 1024) {
+        @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
+    };
+    private static final HashMap<String, Integer> EMOJI_ID = new HashMap<String, Integer>();
     private final Paint emojiPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
 
     static void init(android.content.Context c) {
@@ -31,7 +35,9 @@ final class AndroidGfx implements Gfx {
         synchronized (EMOJI) {
             Bitmap b = EMOJI.get(name);
             if (b == null && res != null) {
-                int id = res.getIdentifier("cat_" + name, "drawable", "app.skypix.weather");
+                Integer known = EMOJI_ID.get(name);
+                int id = known != null ? known : res.getIdentifier("cat_" + name, "drawable", "app.skypix.weather");
+                EMOJI_ID.put(name, id);
                 if (id != 0) {
                     android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
                     o.inScaled = false;
@@ -43,7 +49,7 @@ final class AndroidGfx implements Gfx {
         }
     }
 
-    private final Canvas c;
+    private Canvas c;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint spritePaint = new Paint();
     private final RectF rf = new RectF();
@@ -60,7 +66,22 @@ final class AndroidGfx implements Gfx {
         p.setSubpixelText(true);
     }
 
-    static Typeface typeface(int w) {
+    /** For views: keep one of these and point it at the canvas of each draw. */
+    AndroidGfx on(Canvas canvas) {
+        c = canvas;
+        clipDepth = 0;
+        return this;
+    }
+
+    private static final android.util.SparseArray<Typeface> TYPEFACES = new android.util.SparseArray<Typeface>();
+
+    static synchronized Typeface typeface(int w) {
+        Typeface t = TYPEFACES.get(w);
+        if (t == null) TYPEFACES.put(w, t = makeTypeface(w));
+        return t;
+    }
+
+    private static Typeface makeTypeface(int w) {
         // Pixel phones ship Google Sans as "google-sans"; other phones silently get the default sans.
         Typeface base = Typeface.create("google-sans", Typeface.NORMAL);
         if (android.os.Build.VERSION.SDK_INT >= 28) return Typeface.create(base, w, false);

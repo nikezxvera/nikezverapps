@@ -84,17 +84,24 @@ final class Store {
         sp(c).edit().putString("recap", json).putLong("recap_at", at).apply();
     }
 
+    private static String recapJson;
+    private static app.skypix.core.Recap recap;
+
     static long recapAt(Context c) { return sp(c).getLong("recap_at", 0L); }
 
     static synchronized app.skypix.core.Recap loadRecap(Context c) {
         String j = sp(c).getString("recap", null);
         if (j == null) return null;
+        if (j.equals(recapJson)) return recap;
+        app.skypix.core.Recap r = null;
         try {
-            app.skypix.core.Recap r = app.skypix.core.Recap.parse(j);
-            return r.usable() ? r : null;
-        } catch (Exception e) {
-            return null;
+            r = app.skypix.core.Recap.parse(j);
+            if (!r.usable()) r = null;
+        } catch (Exception ignored) {
         }
+        recapJson = j;
+        recap = r;
+        return r;
     }
 
     // ---- Material You colours (Android 12+) ----
@@ -133,12 +140,25 @@ final class Store {
         SharedPreferences p = sp(c);
         app.skypix.core.Streak.State s = streakState(p);
         long today = dayNumber();
-        app.skypix.core.Streak.State n = app.skypix.core.Streak.step(s, today, shieldOn(c));
-        // The trio shares one streak: take the highest from the other two apps (see docs/TRIO.md).
+        saveStreak(p, s, app.skypix.core.Streak.step(s, today, shieldOn(c)));
+    }
+
+    /** The trio shares one streak: take the highest from the other two apps (see docs/TRIO.md). Asks them, so never on the main thread. */
+    static void adoptStreaks(Context c) {
+        java.util.List<long[]> found = new java.util.ArrayList<long[]>();
         for (String authority : new String[]{"com.nikopick.zamoled.catclub", "app.mapsandcats.catclub"}) {
             long[] sib = Trio.streakOf(c, authority);
-            if (sib != null) n = app.skypix.core.Streak.adopt(n, today, (int) sib[0], (int) sib[1], sib[2]);
+            if (sib != null) found.add(sib);
         }
+        synchronized (Store.class) {
+            SharedPreferences p = sp(c);
+            app.skypix.core.Streak.State s = streakState(p), n = s;
+            for (long[] sib : found) n = app.skypix.core.Streak.adopt(n, dayNumber(), (int) sib[0], (int) sib[1], sib[2]);
+            saveStreak(p, s, n);
+        }
+    }
+
+    private static void saveStreak(SharedPreferences p, app.skypix.core.Streak.State s, app.skypix.core.Streak.State n) {
         if (n == s) return;
         p.edit().putLong("streak_last", n.last).putLong("streak_mask", n.mask).putInt("streak_count", n.count)
                 .putInt("streak_best", n.best).putBoolean("shield_ready", n.ready).putInt("shield_charge", n.charge).apply();
@@ -361,16 +381,38 @@ final class Store {
         sp(c).edit().putString("fc", forecast).putString("air", air == null ? "" : air).putLong("fetched", fetchedAtMs).apply();
     }
 
-    static synchronized Weather loadWeather(Context c) {
+    static Weather loadWeather(Context c) {
         SharedPreferences s = sp(c);
-        String fc = s.getString("fc", null);
+        return parsed("", s.getString("fc", null), s.getString("air", ""), s.getLong("fetched", 0));
+    }
+
+    private static final class Parsed { String fc, air; long at; Weather w; }
+    private static final java.util.HashMap<String, Parsed> PARSED = new java.util.HashMap<String, Parsed>();
+
+    /** The forecast for a place, parsed once per download instead of on every redraw. The result is shared: read it, never change it. */
+    static Weather parsed(String placeId, String fc, String air, long at) {
         if (fc == null) return null;
-        try {
-            Weather w = Weather.parse(fc, s.getString("air", ""), s.getLong("fetched", 0));
-            return w.valid() ? w : null;
-        } catch (Exception e) {
-            return null;
+        synchronized (PARSED) {
+            Parsed p = PARSED.get(placeId);
+            if (p == null || p.at != at || !p.fc.equals(fc) || !p.air.equals(air)) {
+                p = new Parsed();
+                p.fc = fc;
+                p.air = air;
+                p.at = at;
+                try {
+                    Weather w = Weather.parse(fc, air, at);
+                    p.w = w.valid() ? w : null;
+                } catch (Exception e) {
+                    p.w = null;
+                }
+                PARSED.put(placeId, p);
+            }
+            return p.w;
         }
+    }
+
+    static void forgetParsed(String placeId) {
+        synchronized (PARSED) { PARSED.remove(placeId); }
     }
 
     static long fetchedAt(Context c) { return sp(c).getLong("fetched", 0); }
@@ -405,8 +447,8 @@ final class Store {
         SharedPreferences s = sp(c);
         Set<String> seen = new HashSet<String>(s.getStringSet("seen", new HashSet<String>()));
         if (seen.contains(key)) return false;
-        if (seen.size() > 60) seen.clear();
         seen.add(key);
+        seen = app.skypix.core.SeenKeys.trim(seen, dayNumber());   // never forgets a streak milestone
         s.edit().putStringSet("seen", seen).apply();
         return true;
     }

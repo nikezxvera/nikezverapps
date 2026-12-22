@@ -11,7 +11,13 @@ Read `docs/ROADMAP.md` for the long-term plan (especially the Cat Club collectio
 - The owner lives in Malaysia (Shah Alam): never require weather that doesn't happen there for core features.
 - Only cat emoji (Google Noto cats) are used as emoji in the product.
 
+## Screens
+- `MainActivity` holds three pages (`TodayPage`, `PlacesPage`, `SettingsPage`) and the `TabBar`. Pages are built once and changed in place; no `removeAllViews` on a page.
+- Pop-ups are sheets (`Sheets`, `SheetView`). Colours, text and rows come from `Kit` and `Ui`; motion from `Motion` (respects "Remove animations").
+- Disk, parsing and network go through `Work.run`; widget redraws after a tap through `WidgetUpdater.updateSoon`.
+
 ## How it is built
+- `scripts/test.sh` runs every check in `tools/`. Run it before each commit.
 - `scripts/build.sh` builds `dist/skypix.apk` with aapt + javac (--release 8, no lambdas) + dx + apksigner; bump `VERSION_CODE`/`VERSION_NAME` first.
   The in-app updater reads `dist/update.json` from this branch on raw.githubusercontent.com.
 - `scripts/gen_widgets.py` is the single source of widgets: the UNIFIED list (resizable, shown in the picker) plus the hidden LEGACY sized ones. It regenerates Variants/Widgets/xml/strings/manifest block; run it, then regenerate previews.

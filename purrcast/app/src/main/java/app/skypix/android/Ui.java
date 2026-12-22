@@ -64,12 +64,22 @@ final class Ui {
             setMeasuredDimension(MeasureSpec.getSize(wSpec), dp(getContext(), heightDp));
         }
 
+        private AndroidGfx pen;
+        private final android.graphics.Rect seen = new android.graphics.Rect();
+
+        void set(Cards.Data d) {
+            data = d;
+            setContentDescription(insight != null ? insight.title + ". " + insight.detail : Cards.describe(kind, d));
+            invalidate();
+        }
+
         @Override
         protected void onDraw(Canvas canvas) {
             float u = getResources().getDisplayMetrics().density;
-            AndroidGfx g = new AndroidGfx(canvas);
+            if (pen == null) pen = new AndroidGfx(canvas);
+            AndroidGfx g = pen.on(canvas);
             float w = getWidth() / u, h = getHeight() / u;
-            float t = animT();
+            float t = getGlobalVisibleRect(seen) ? animT() : -1;   // a card you cannot see does not move
             try {
                 if (data != null) data.anim = t;
                 if (insight != null) Cards.renderInsight(g, insight, w, h, u, isDark(getContext()), data);
@@ -107,11 +117,11 @@ final class Ui {
     }
     static int onSurface(Context c) {
         if (you(c)) return sys(c, isDark(c) ? android.R.color.system_neutral1_100 : android.R.color.system_neutral1_900, 0xFF1F1F1F);
-        return isDark(c) ? 0xFFE3E3E3 : 0xFF1F1F1F;
+        return isDark(c) ? 0xFFF4F4F6 : 0xFF1F1F1F;
     }
     static int onSurfaceVar(Context c) {
         if (you(c)) return sys(c, isDark(c) ? android.R.color.system_neutral2_200 : android.R.color.system_neutral2_700, 0xFF444746);
-        return isDark(c) ? 0xFFC4C7C5 : 0xFF444746;
+        return isDark(c) ? 0xFFAEAEB8 : 0xFF444746;
     }
     /** Card corner radius in dp (trio refresh: 28). */
     static final int CARD = 28;
@@ -147,149 +157,11 @@ final class Ui {
     }
     static int divider(Context c) {
         if (you(c)) return sys(c, isDark(c) ? android.R.color.system_neutral1_800 : android.R.color.system_neutral2_100, 0xFFE3E7EC);
-        return isDark(c) ? 0xFF2A2B2E : 0xFFE3E7EC;
+        return isDark(c) ? 0xFF232329 : 0xFFDDE2E8;
     }
     static int outline(Context c) {
         if (you(c)) return sys(c, android.R.color.system_neutral2_500, 0xFF747775);
         return isDark(c) ? 0xFF8E918F : 0xFF747775;
-    }
-
-    /** A TextView in Google Sans (on Pixel) at the given weight. */
-    static android.widget.TextView text(Context c, String s, float sp, int weight, int color) {
-        android.widget.TextView t = new android.widget.TextView(c);
-        t.setText(s);
-        t.setTextSize(sp);
-        t.setTextColor(color);
-        // the family type: condensed bold for headings, the system face for reading
-        t.setTypeface(weight >= 500 && sp >= 15 ? android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD) : AndroidGfx.typeface(weight));
-        if (weight >= 500 && sp >= 20) t.setLetterSpacing(0.01f);
-        t.setIncludeFontPadding(false);
-        return t;
-    }
-
-    /** Rounded surface used for cards and groups. */
-    static android.graphics.drawable.GradientDrawable surface(Context c, int color, float radiusDp) {
-        // trio signature: cards (24dp and up) get a thin teal rim along the top edge
-        android.graphics.drawable.GradientDrawable d = radiusDp >= 24 ? new RimSurface(c) : new android.graphics.drawable.GradientDrawable();
-        d.setCornerRadius(dp(c, radiusDp));
-        d.setColor(color);
-        return d;
-    }
-
-    /** A rounded surface with the trio's teal rim: 2dp, fading out at both ends, along the top edge. */
-    static final class RimSurface extends android.graphics.drawable.GradientDrawable {
-        private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final float u;
-        private final int accent;
-
-        RimSurface(Context c) {
-            u = c.getResources().getDisplayMetrics().density;
-            accent = primary(c);
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            super.draw(canvas);
-            android.graphics.Rect b = getBounds();
-            float inset = 28 * u;
-            if (b.width() <= inset * 2) return;
-            float l = b.left + inset, r = b.right - inset;
-            int solid = (accent & 0x00FFFFFF) | 0xCC000000, clear = accent & 0x00FFFFFF;
-            rim.setShader(new android.graphics.LinearGradient(l, 0, r, 0, new int[] {clear, solid, clear}, null, android.graphics.Shader.TileMode.CLAMP));
-            canvas.drawRoundRect(l, b.top, r, b.top + 2 * u, u, u, rim);
-        }
-    }
-
-    /** The rim for custom-drawn cards. */
-    static void drawRim(Canvas canvas, float w, float u, int accent) {
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        float l = (CARD + 4) * u, r = w - (CARD + 4) * u;
-        if (r <= l) return;
-        int solid = (accent & 0x00FFFFFF) | 0xCC000000, clear = accent & 0x00FFFFFF;
-        p.setShader(new android.graphics.LinearGradient(l, 0, r, 0, new int[] {clear, solid, clear}, null, android.graphics.Shader.TileMode.CLAMP));
-        canvas.drawRoundRect(l, 0, r, 2 * u, u, u, p);
-    }
-
-    /** Quick press feedback: shrink to 94% in 90 ms, spring back in 120 ms. Transform only, so it never re-lays-out. */
-    static void press(View v, boolean pressed) {
-        v.animate().cancel();
-        v.animate().scaleX(pressed ? 0.94f : 1f).scaleY(pressed ? 0.94f : 1f).setDuration(pressed ? 90 : 120)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-    }
-
-    /** First show: the cards fade up 6dp, one after another (20 ms apart, first eight). Does nothing if animations are off. */
-    static void enter(android.view.ViewGroup col) {
-        float shift = dp(col.getContext(), 6);
-        int n = Math.min(col.getChildCount(), 8);
-        for (int i = 0; i < n; i++) {
-            View v = col.getChildAt(i);
-            v.setAlpha(0f);
-            v.setTranslationY(shift);
-            v.animate().alpha(1f).translationY(0f).setStartDelay(i * 20L).setDuration(200)
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-        }
-    }
-
-    /** Material pill button: filled (primary) or tonal. */
-    static final class Btn extends View {
-        private String label;
-        private boolean filled;
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        Btn(Context c, String label, boolean filled) {
-            super(c);
-            this.label = label;
-            this.filled = filled;
-            setClickable(true);
-            setFocusable(true);
-            setContentDescription(label);
-        }
-
-        void setLabel(String l) {
-            label = l;
-            setContentDescription(l);
-            requestLayout();
-            invalidate();
-        }
-
-        void setFilled(boolean f) {
-            filled = f;
-            invalidate();
-        }
-
-        private float textPx() {
-            return 14f * getResources().getDisplayMetrics().scaledDensity;
-        }
-
-        @Override
-        protected void onMeasure(int wSpec, int hSpec) {
-            int w = Math.round(new AndroidGfx(new Canvas()).textWidth(label, textPx(), Gfx.FONT_MEDIUM)) + dp(getContext(), 40);
-            int mode = MeasureSpec.getMode(wSpec);
-            int size = MeasureSpec.getSize(wSpec);
-            int mw = mode == MeasureSpec.EXACTLY ? size : (mode == MeasureSpec.AT_MOST ? Math.min(w, size) : w);
-            setMeasuredDimension(Math.max(mw, dp(getContext(), 64)), dp(getContext(), 48));
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            Context c = getContext();
-            AndroidGfx g = new AndroidGfx(canvas);
-            float u = getResources().getDisplayMetrics().density;
-            float top = (getHeight() - 40 * u) / 2f, bottom = top + 40 * u;
-            int fill = filled ? primary(c) : tonal(c);
-            int ink = filled ? onPrimary(c) : onTonal(c);
-            if (isPressed()) fill = mixColor(fill, ink, 0.14f);
-            g.fillRoundRect(0, top, getWidth(), bottom, 20 * u, fill);
-            float tp = textPx();
-            g.text(label, getWidth() / 2f, top + 20 * u + tp * 0.36f, tp, Gfx.FONT_MEDIUM, Gfx.CENTER, ink);
-        }
-
-        @Override
-        public void setPressed(boolean pressed) {
-            super.setPressed(pressed);
-            press(this, pressed);
-            invalidate();
-        }
     }
 
     static int mixColor(int a, int b, float f) {
@@ -297,230 +169,6 @@ final class Ui {
         int g = Math.round(((a >> 8) & 255) * (1 - f) + ((b >> 8) & 255) * f);
         int bl = Math.round((a & 255) * (1 - f) + (b & 255) * f);
         return 0xFF000000 | (r << 16) | (g << 8) | bl;
-    }
-
-    /** Round tonal refresh button; the arrow spins while {@link #spinning}. */
-    static final class RefreshButton extends View {
-        boolean spinning;
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final android.graphics.RectF rf = new android.graphics.RectF();
-
-        RefreshButton(Context c) {
-            super(c);
-            setClickable(true);
-            setFocusable(true);
-            setContentDescription("Refresh");
-        }
-
-        @Override
-        protected void onMeasure(int w, int h) {
-            setMeasuredDimension(dp(getContext(), 48), dp(getContext(), 48));
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            Context c = getContext();
-            float u = getResources().getDisplayMetrics().density;
-            float cx = getWidth() / 2f, cy = getHeight() / 2f;
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(isPressed() ? mixColor(tonal(c), onTonal(c), 0.14f) : tonal(c));
-            canvas.drawCircle(cx, cy, 20 * u, p);
-            float rot = spinning ? (android.os.SystemClock.uptimeMillis() % 900) / 900f * 360f : 0;
-            canvas.save();
-            canvas.rotate(rot, cx, cy);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(2.2f * u);
-            p.setStrokeCap(Paint.Cap.ROUND);
-            p.setColor(onTonal(c));
-            float r = 7.5f * u;
-            rf.set(cx - r, cy - r, cx + r, cy + r);
-            canvas.drawArc(rf, -40, 290, false, p);
-            // arrow head at the arc's open end
-            double a = Math.toRadians(-40);
-            float ax = cx + (float) Math.cos(a) * r, ay = cy + (float) Math.sin(a) * r;
-            p.setStyle(Paint.Style.FILL);
-            android.graphics.Path head = new android.graphics.Path();
-            head.moveTo(ax + 4.2f * u, ay - 4.6f * u);
-            head.lineTo(ax + 4.2f * u, ay + 3.2f * u);
-            head.lineTo(ax - 3.6f * u, ay + 0.6f * u);
-            head.close();
-            canvas.drawPath(head, p);
-            canvas.restore();
-            if (spinning) postInvalidateOnAnimation();
-        }
-
-        @Override
-        public void setPressed(boolean pressed) {
-            super.setPressed(pressed);
-            press(this, pressed);
-            invalidate();
-        }
-    }
-
-    /** Material 3 switch (52 x 32). */
-    static final class Toggle extends android.widget.CompoundButton {
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        Toggle(Context c) {
-            super(c);
-            setButtonDrawable(null);
-            setBackground(null);
-            // A bare CompoundButton has no style, so it is not clickable and ignores touches; a CheckBox gets this from its style.
-            setClickable(true);
-            setFocusable(true);
-        }
-
-        /** There is no drawable to react to the checked state, so redraw ourselves or the switch looks stuck. */
-        @Override
-        public void setChecked(boolean checked) {
-            super.setChecked(checked);
-            invalidate();
-        }
-
-        @Override
-        public void setPressed(boolean pressed) {
-            super.setPressed(pressed);
-            press(this, pressed);
-        }
-
-        @Override
-        protected void onMeasure(int w, int h) {
-            setMeasuredDimension(dp(getContext(), 52), dp(getContext(), 48));
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            Context c = getContext();
-            float u = getResources().getDisplayMetrics().density;
-            float top = (getHeight() - 32 * u) / 2f;
-            boolean on = isChecked();
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(on ? primary(c) : container(c) == 0xFFFFFFFF ? 0xFFE1E3E1 : 0xFF2B2D30);
-            canvas.drawRoundRect(0, top, getWidth(), top + 32 * u, 16 * u, 16 * u, p);
-            if (!on) {
-                p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(2 * u);
-                p.setColor(outline(c));
-                canvas.drawRoundRect(u, top + u, getWidth() - u, top + 31 * u, 15 * u, 15 * u, p);
-                p.setStyle(Paint.Style.FILL);
-            }
-            float tr = (on ? 12 : 8) * u;
-            float tx = on ? getWidth() - 16 * u : 16 * u;
-            p.setColor(on ? onPrimary(c) : outline(c));
-            canvas.drawCircle(tx, top + 16 * u, tr, p);
-        }
-    }
-
-    /** The streak counter: a cat that gets cooler as the streak grows, the day count, and the last 7 days. */
-    static final class StreakCard extends View {
-        private final int streak, best;
-        private final long mask;
-        private final String shield;
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final android.graphics.Bitmap hero;
-        /** Uptime when the power-up animation began; 0 = not playing. It plays once for each 10-day step, and not with animations off. */
-        private long burstStart;
-
-        StreakCard(Context c, int streak, int best, long mask, String shield) {
-            super(c);
-            // all three apps installed: the hero cat, in the mood of the weather (see core/HeroMood)
-            app.skypix.core.HeroCat.Phase ph = Store.heroPhase(c);
-            this.hero = !Store.heroActive(c) ? null
-                    : ph == app.skypix.core.HeroCat.Phase.HERO
-                    ? AndroidGfx.emojiBitmap("hero_" + app.skypix.core.HeroCat.emotion(Store.mood(c), streak) + "_" + heroLook(c))
-                    : AndroidGfx.emojiBitmap(ph == app.skypix.core.HeroCat.Phase.SAD ? "cry" : "smirk");   // plain Noto cat: sad, then confident from day 3
-            if (hero != null && ph == app.skypix.core.HeroCat.Phase.HERO && Store.animate(c) && Store.burstStep(c) != streak / 10) {
-                Store.setBurstStep(c, streak / 10);
-                burstStart = android.os.SystemClock.uptimeMillis();
-            }
-            this.streak = streak;
-            this.best = best;
-            this.mask = mask;
-            this.shield = shield == null ? "" : shield;
-            setContentDescription(streak + " day streak. Best " + best + " days. " + (10 - streak % 10) + " days to the next reward.");
-        }
-
-        /** The festive weeks pick the look (claus, doom, santa); otherwise one of the five everyday looks at random. */
-        private static int heroLook(Context c) {
-            int f = app.skypix.core.Festive.heroLook(Store.festive(c));
-            return f >= 0 ? f : new java.util.Random().nextInt(app.skypix.core.Glyphs.HERO_RANDOM_LOOKS);
-        }
-
-        static String cheer(int s) {
-            if (s >= 100) return "Legendary cat!";
-            if (s >= 30) return "A whole month of purring!";
-            if (s >= 14) return "Two weeks strong!";
-            if (s >= 7) return "A whole week, pawsome!";
-            if (s >= 3) return "Purr-fect, keep going!";
-            return s <= 1 ? "Come back tomorrow to start a streak" : "Nice start!";
-        }
-
-        @Override
-        protected void onMeasure(int w, int h) {
-            setMeasuredDimension(MeasureSpec.getSize(w), dp(getContext(), shield.isEmpty() ? 92 : 112));
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            Context c = getContext();
-            float u = getResources().getDisplayMetrics().density;
-            AndroidGfx g = new AndroidGfx(canvas);
-            float w = getWidth(), h = getHeight();
-            g.fillRoundRect(0, 0, w, h, CARD * u, container(c));
-            drawRim(canvas, w, u, primary(c));
-            app.skypix.core.Icon cat = streak >= 14 ? app.skypix.core.Icon.SHADES : streak >= 7 ? app.skypix.core.Icon.SUN
-                    : streak >= 3 ? app.skypix.core.Icon.PARTLY_DAY : app.skypix.core.Icon.CLOUD;
-            if (hero != null) {
-                p.setFilterBitmap(true);
-                float k = burstStart == 0 ? 1f : Math.min(1f, (android.os.SystemClock.uptimeMillis() - burstStart) / 1300f);
-                float hx = 44 * u, hy = h / 2f;
-                if (k < 1f) {
-                    // power-up: rings of light spread from the cat while it springs in
-                    float e = 1f - (1f - k) * (1f - k) * (1f - k);
-                    p.setStyle(Paint.Style.STROKE);
-                    p.setStrokeWidth(4 * u * (1f - k) + u);
-                    p.setColor(violet(c)); p.setAlpha((int) (255 * (1f - k)));
-                    canvas.drawCircle(hx, hy, 28 * u + e * 150 * u, p);
-                    p.setColor(primary(c)); p.setAlpha((int) (230 * (1f - k)));
-                    canvas.drawCircle(hx, hy, 28 * u + e * 80 * u, p);
-                    p.setStyle(Paint.Style.FILL); p.setAlpha(255);
-                }
-                float sc = burstStart == 0 ? 1f : k < 0.75f ? 0.2f + 0.95f * (k / 0.75f) * (k / 0.75f) : 1.15f - 0.15f * ((k - 0.75f) / 0.25f);
-                canvas.save();
-                canvas.scale(sc, sc, hx, hy);
-                canvas.drawBitmap(hero, null, new android.graphics.RectF(16 * u, (h - 56 * u) / 2f, 72 * u, (h + 56 * u) / 2f), p);
-                canvas.restore();
-                if (k < 1f) postInvalidateOnAnimation();
-            } else {
-                app.skypix.core.Glyphs.draw(g, cat, 16 * u, (h - 56 * u) / 2f, 56 * u, -1);
-            }
-            // violet ring toward the next 10-day reward
-            float rcx = w - 16 * u - 26 * u, rcy = h / 2f, rr = 21 * u;
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(5 * u);
-            p.setStrokeCap(Paint.Cap.ROUND);
-            p.setColor(divider(c));
-            canvas.drawCircle(rcx, rcy, rr, p);
-            float frac = streak > 0 && streak % 10 == 0 ? 1f : (streak % 10) / 10f;
-            if (frac > 0) {
-                p.setColor(violet(c));
-                canvas.drawArc(rcx - rr, rcy - rr, rcx + rr, rcy + rr, -90, 360 * frac, false, p);
-            }
-            p.setStyle(Paint.Style.FILL);
-            p.setStrokeCap(Paint.Cap.BUTT);
-            g.text(String.valueOf(streak), rcx, rcy + 6 * u, 16 * u, Gfx.FONT_MEDIUM, Gfx.CENTER, onSurface(c));
-            g.text(streak + (streak == 1 ? " day streak" : " day streak"), 86 * u, 38 * u, 20 * u, Gfx.FONT_MEDIUM, Gfx.LEFT, violet(c));
-            g.text(cheer(streak) + (best > streak ? "  \u00b7  best " + best : ""), 86 * u, 60 * u, 13 * u, Gfx.FONT_REGULAR, Gfx.LEFT, onSurfaceVar(c));
-            if (!shield.isEmpty()) g.text(shield, 86 * u, 100 * u, 12.5f * u, Gfx.FONT_MEDIUM, Gfx.LEFT, violet(c));
-            // last 7 days, oldest to today
-            float dot = 7 * u, gap = 7 * u;
-            float x0 = 86 * u, y = 76 * u;
-            for (int i = 6; i >= 0; i--) {
-                boolean on = ((mask >>> i) & 1L) != 0;
-                float cx = x0 + (6 - i) * (dot * 2 + gap) + dot;
-                g.fillCircle(cx, y, dot * (on ? 0.85f : 0.55f), on ? violet(c) : divider(c));
-            }
-        }
     }
 
     // ---- Festive 2026 (docs/FESTIVE.md) -------------------------------------------------------------------------------
@@ -568,18 +216,18 @@ final class Ui {
             setBackground(new EdgeSurface(c, container(c), doom ? primary(c) : holly(c), CARD));
             String label = app.skypix.core.Festive.cardLabel(f);
             String cap = showCaption ? app.skypix.core.Festive.caption(f) : "";
-            TextView l = text(c, cap.length() > 0 ? label + "  \u00b7  " + cap : label, 12, 500, doom ? iron(c) : primary(c));
+            TextView l = Kit.mono(c, cap.length() > 0 ? label + "  \u00b7  " + cap : label, 14, doom ? iron(c) : primary(c));
             l.setTypeface(android.graphics.Typeface.create("monospace", android.graphics.Typeface.BOLD));
-            l.setLetterSpacing(0.06f);
+            l.setLetterSpacing(0.03f);
             addView(l);
-            TextView h = text(c, app.skypix.core.Festive.headline(f), 20, 500, onSurface(c));
+            TextView h = Kit.head(c, app.skypix.core.Festive.headline(f), 20, onSurface(c));
             h.setLineSpacing(0, 1.1f);
             LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
             hp.topMargin = dp(c, 6);
             addView(h, hp);
             String sub = app.skypix.core.Festive.sub(f, nowLine);
             if (sub.length() > 0) {
-                TextView st = text(c, sub, 14.5f, 400, onSurfaceVar(c));
+                TextView st = Kit.body(c, sub, 14.5f, false, onSurfaceVar(c));
                 st.setLineSpacing(0, 1.15f);
                 LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
                 sp.topMargin = dp(c, 4);
@@ -593,8 +241,18 @@ final class Ui {
         private static final int N = 24;
         private final float[] x0 = new float[N], size = new float[N], speed = new float[N], phase = new float[N], sway = new float[N];
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final long start = android.os.SystemClock.uptimeMillis();
         private final int rgb;
+        /** False while the page scrolls or the app is not in front: the dots wait where they are. */
+        private boolean falling = true;
+        private float at;
+        private long last;
+
+        void fall(boolean on) {
+            if (falling == on) return;
+            falling = on;
+            last = 0;
+            if (on) invalidate();
+        }
 
         Snow(Context c) {
             super(c);
@@ -617,7 +275,10 @@ final class Ui {
         protected void onDraw(Canvas canvas) {
             float w = getWidth(), h = getHeight();
             if (w <= 0 || h <= 0) return;
-            float t = (android.os.SystemClock.uptimeMillis() - start) / 1000f;
+            long now = android.os.SystemClock.uptimeMillis();
+            if (last > 0) at += Math.min(100, now - last) / 1000f;
+            last = now;
+            float t = at;
             for (int i = 0; i < N; i++) {
                 float f = (t * speed[i] + phase[i]) % 1f;
                 float y = f * (h + 2 * size[i]) - size[i];
@@ -627,7 +288,7 @@ final class Ui {
                 p.setAlpha((int) (200 * edge));
                 canvas.drawCircle(x, y, size[i], p);
             }
-            postInvalidateDelayed(33);
+            if (falling) postInvalidateDelayed(33);
         }
     }
 
@@ -676,44 +337,6 @@ final class Ui {
                 canvas.restore();
             }
             postInvalidateOnAnimation();
-        }
-    }
-
-    /** Flat page background: Google surface in light, pure black in dark. */
-    /** A soft wash of the current sky colour at the top of the screen, fading to nothing (the black stays black below). */
-    static final class SkyTint extends View {
-        private int sky;
-        private boolean dark = true;
-        private final Paint p = new Paint();
-
-        SkyTint(Context c) {
-            super(c);
-            setWillNotDraw(false);
-        }
-
-        void set(int skyColor, boolean isDark) {
-            sky = skyColor;
-            dark = isDark;
-            invalidate();
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            if (sky == 0) return;
-            int top = ((dark ? 0x4D : 0x26) << 24) | (sky & 0xFFFFFF);
-            p.setShader(new android.graphics.LinearGradient(0, 0, 0, getHeight(), top, sky & 0xFFFFFF, android.graphics.Shader.TileMode.CLAMP));
-            canvas.drawRect(0, 0, getWidth(), getHeight(), p);
-        }
-    }
-
-    static final class Backdrop extends View {
-        Backdrop(Context c) {
-            super(c);
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            canvas.drawColor(bg(getContext()));
         }
     }
 }

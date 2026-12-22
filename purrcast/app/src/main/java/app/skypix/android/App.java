@@ -15,6 +15,10 @@ public class App extends Application {
         super.onCreate();
         Diag.init(this);
         Diag.log(this, "start", "Purrcast " + AppUpdate.installedName(this) + " Android " + Build.VERSION.RELEASE + " " + Build.MODEL);
+        if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+            // test builds only: write to the phone's log whenever the screen waits for the disk or the network
+            android.os.StrictMode.setThreadPolicy(new android.os.StrictMode.ThreadPolicy.Builder().detectAll().penaltyLog().build());
+        }
         AndroidGfx.init(this);
         app.skypix.core.Glyphs.cats = Store.cats(this);
         Store.applyHero(this);
@@ -27,7 +31,7 @@ public class App extends Application {
                     Diag.error(App.this, "CRASH " + t.getName(), e);
                     StringWriter sw = new StringWriter();
                     e.printStackTrace(new PrintWriter(sw));
-                    String report = "Purrcast 1.0.17 · Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ") · "
+                    String report = "Purrcast " + AppUpdate.installedName(App.this) + " · Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ") · "
                             + Build.MANUFACTURER + " " + Build.MODEL + "\nThread: " + t.getName() + "\n\n" + sw;
                     Intent i = new Intent(App.this, CrashActivity.class)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK)

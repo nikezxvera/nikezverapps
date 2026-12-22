@@ -73,6 +73,7 @@ final class Places {
         List<Saved> list = list(c);
         for (int i = 0; i < list.size(); i++) if (list.get(i).id.equals(id)) list.remove(i--);
         write(c, list);
+        Store.forgetParsed(id);
         sp(c).edit().remove("pw_" + id + "_fc").remove("pw_" + id + "_air").remove("pw_" + id + "_at").apply();
     }
 
@@ -80,6 +81,15 @@ final class Places {
         if (id == null || id.length() == 0) return null;
         for (Saved s : list(c)) if (s.id.equals(id)) return s;
         return null;
+    }
+
+    /** Milliseconds when a place was saved (its id is the time), or 0. */
+    static long addedAt(String id) {
+        try {
+            return Long.parseLong(id.substring(1));
+        } catch (RuntimeException e) {
+            return 0;
+        }
     }
 
     // ---- which place a widget shows ("" = wherever you are) ----
@@ -125,14 +135,8 @@ final class Places {
     }
 
     static Weather loadWeather(Context c, String id) {
-        String fc = sp(c).getString("pw_" + id + "_fc", null);
-        if (fc == null) return null;
-        try {
-            Weather w = Weather.parse(fc, sp(c).getString("pw_" + id + "_air", ""), sp(c).getLong("pw_" + id + "_at", 0));
-            return w.valid() ? w : null;
-        } catch (Exception e) {
-            return null;
-        }
+        SharedPreferences s = sp(c);
+        return Store.parsed(id, s.getString("pw_" + id + "_fc", null), s.getString("pw_" + id + "_air", ""), s.getLong("pw_" + id + "_at", 0));
     }
 
     /** Everything a widget needs for the place it was set to. */

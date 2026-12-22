@@ -4,7 +4,7 @@ name: Zamoled - measure the start
 # recorded one, and hands back both. It never changes the repository and never publishes.
 on:
   workflow_dispatch:
-  # For one run from the development branch; removed again right after.
+  # For a run from the development branch; removed again right after it.
   push:
     branches: [claude/eloquent-davinci-ykkutg]
     paths: ['.github/workflows/zamoled-profile.yml']

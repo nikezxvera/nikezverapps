@@ -10,6 +10,7 @@ import androidx.benchmark.macro.junit4.MacrobenchmarkRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import java.util.regex.Pattern
@@ -22,6 +23,19 @@ private const val WAIT = 15_000L
 
 private fun MacrobenchmarkScope.need(selector: BySelector): UiObject2 =
     checkNotNull(device.wait(Until.findObject(selector), WAIT)) { "Not on the screen: $selector" }
+
+/** Taps it. The list may redraw between finding and tapping (pictures still arriving), so a stale find is looked up again. */
+private fun MacrobenchmarkScope.tap(selector: BySelector) {
+    repeat(4) {
+        try {
+            need(selector).click()
+            return
+        } catch (_: StaleObjectException) {
+            device.waitForIdle()
+        }
+    }
+    need(selector).click()
+}
 
 private val aWallpaper = By.desc(Pattern.compile(".* wallpaper"))
 
@@ -45,13 +59,13 @@ class ProfileGenerator {
         val w = device.displayWidth
         val h = device.displayHeight
         repeat(3) { device.swipe(w / 2, h * 3 / 4, w / 2, h / 4, 20); device.waitForIdle() }
-        need(aWallpaper).click()
+        tap(aWallpaper)
         need(By.text("Apply"))
         repeat(2) { device.swipe(w * 4 / 5, h / 3, w / 5, h / 3, 12); device.waitForIdle() }
-        need(By.desc("Back")).click()
+        tap(By.desc("Back"))
         need(By.text("Explore"))
         repeat(4) { device.swipe(w / 2, h / 4, w / 2, h * 3 / 4, 10); device.waitForIdle() }
-        need(By.desc(Pattern.compile("Settings.*"))).click()
+        tap(By.desc(Pattern.compile("Settings.*")))
         need(By.text("Updates"))
     }
 }

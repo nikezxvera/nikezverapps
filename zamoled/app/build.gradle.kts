@@ -12,8 +12,8 @@ android {
         applicationId = "com.nikopick.zamoled"
         minSdk = 29
         targetSdk = 35
-        versionCode = 48
-        versionName = "8.8.1"
+        versionCode = 49
+        versionName = "9.0.0"
     }
 
     // A permanent key (from GitHub Secrets in CI) signs every build, so each new APK installs as an
@@ -65,6 +65,9 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -84,9 +87,15 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended")
-    implementation("androidx.graphics:graphics-shapes:1.0.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    testImplementation("junit:junit:4.13.2")
+}
+
+// Only with -Pprofile: connects the module that records and measures the start.
+if (providers.gradleProperty("profile").isPresent) {
+    apply(plugin = "androidx.baselineprofile")
+    dependencies.add("baselineProfile", project(":baselineprofile"))
+    dependencies.add("implementation", "androidx.profileinstaller:profileinstaller:1.4.1")
 }
 
 // The Source Code wallpaper shows this app's real generator code, so the build copies it into the assets.

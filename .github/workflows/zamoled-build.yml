@@ -97,10 +97,10 @@ jobs:
           echo "ready=true" >> "$GITHUB_OUTPUT"
 
       # Only the release build is made and published. A debuggable build is not something to hand out.
-      - name: Build the release APK
+      - name: Run the tests and build the release APK
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --stacktrace
+          ./gradlew testReleaseUnitTest assembleRelease --stacktrace
 
       - name: Rename APKs
         run: |

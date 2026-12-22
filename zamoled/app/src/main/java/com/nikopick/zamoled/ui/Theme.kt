@@ -22,18 +22,16 @@ import androidx.compose.ui.unit.sp
 import com.nikopick.zamoled.gen.Palette
 import com.nikopick.zamoled.gen.Palettes
 
-// Used below Android 12, where there is no Material You: a single hot accent on black.
+// Below Android 12 there is no Material You, so the "Material You" palette and the accents are the trio's own colours.
 private val Fallback = darkColorScheme(
-    primary = Color(0xFFFF6A3D),
-    onPrimary = Color(0xFF1A0600),
-    primaryContainer = Color(0xFF5A1D0B),
-    onPrimaryContainer = Color(0xFFFFDBD0),
-    secondary = Color(0xFFFFB59E),
-    secondaryContainer = Color(0xFF3F1E12),
-    onSecondaryContainer = Color(0xFFFFDBD0),
-    tertiary = Color(0xFFE9C46A),
-    tertiaryContainer = Color(0xFF4A3A0B),
-    onTertiaryContainer = Color(0xFFFFE9A8),
+    primary = Color(0xFF3DF5D0),
+    onPrimary = Color(0xFF00110D),
+    primaryContainer = Color(0xFF16312C),
+    onPrimaryContainer = Color(0xFF3DF5D0),
+    secondary = Color(0xFF9BFFE8),
+    tertiary = Color(0xFFB388FF),
+    tertiaryContainer = Color(0xFF2A2438),
+    onTertiaryContainer = Color(0xFFE4D6FF),
 )
 
 /** Condensed bold for headings, monospace for captions, the system face for reading. */
@@ -45,18 +43,26 @@ private val Mono = FontFamily.Monospace
 
 private val AppTypography = Typography().run {
     copy(
-        displayLarge = displayLarge.copy(fontFamily = Condensed, fontWeight = FontWeight.Bold, letterSpacing = (-2).sp),
-        displayMedium = TextStyle(fontFamily = Condensed, fontWeight = FontWeight.Bold, fontSize = 48.sp, lineHeight = 48.sp, letterSpacing = (-1.6).sp),
-        displaySmall = displaySmall.copy(fontFamily = Condensed, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp),
-        headlineLarge = headlineLarge.copy(fontFamily = Condensed, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
-        headlineMedium = headlineMedium.copy(fontFamily = Condensed, fontWeight = FontWeight.Bold),
-        headlineSmall = headlineSmall.copy(fontFamily = Condensed, fontWeight = FontWeight.Bold),
-        titleLarge = titleLarge.copy(fontFamily = Condensed, fontWeight = FontWeight.Bold, letterSpacing = 0.2.sp),
-        titleMedium = titleMedium.copy(fontFamily = Condensed, fontWeight = FontWeight.Bold, fontSize = 17.sp, letterSpacing = 0.3.sp),
-        labelLarge = labelLarge.copy(fontWeight = FontWeight.SemiBold),
-        labelMedium = labelMedium.copy(fontFamily = Mono, fontWeight = FontWeight.Medium, letterSpacing = 0.6.sp),
-        labelSmall = labelSmall.copy(fontFamily = Mono, fontWeight = FontWeight.Medium, fontSize = 10.5.sp),
-        bodyMedium = bodyMedium.copy(letterSpacing = 0.15.sp),
+        // the clock on a wallpaper
+        displayLarge = TextStyle(fontFamily = Condensed, fontWeight = FontWeight.Bold, fontSize = 74.sp, lineHeight = 74.sp),
+        // the app's name
+        displayMedium = TextStyle(fontFamily = Condensed, fontWeight = FontWeight.Bold, fontSize = 48.sp, lineHeight = 48.sp, letterSpacing = (-1.44).sp),
+        // page titles
+        displaySmall = TextStyle(fontFamily = Condensed, fontWeight = FontWeight.Bold, fontSize = 36.sp, lineHeight = 38.sp),
+        // names on a picture
+        headlineLarge = TextStyle(fontFamily = Condensed, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 33.sp),
+        headlineMedium = TextStyle(fontFamily = Condensed, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 31.sp),
+        headlineSmall = TextStyle(fontFamily = Condensed, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 31.sp),
+        // section headings
+        titleLarge = TextStyle(fontFamily = Condensed, fontWeight = FontWeight.Bold, fontSize = 23.sp, lineHeight = 28.sp),
+        titleMedium = TextStyle(fontWeight = FontWeight.Medium, fontSize = 16.sp, lineHeight = 22.sp),
+        bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 22.sp),
+        bodyMedium = TextStyle(fontSize = 15.sp, lineHeight = 21.sp),
+        bodySmall = TextStyle(fontSize = 15.sp, lineHeight = 21.sp),
+        // nothing in the app is smaller than 14
+        labelLarge = TextStyle(fontWeight = FontWeight.Medium, fontSize = 14.sp, lineHeight = 18.sp),
+        labelMedium = TextStyle(fontFamily = Mono, fontSize = 14.sp, lineHeight = 21.sp),
+        labelSmall = TextStyle(fontFamily = Mono, fontSize = 14.sp, lineHeight = 21.sp),
     )
 }
 
@@ -90,8 +96,8 @@ fun ZamoledTheme(content: @Composable () -> Unit) {
             // the family accent shared with Purrcast and Maps and Cats
             primary = Color(0xFF3DF5D0),
             onPrimary = Color(0xFF00110D),
-            primaryContainer = Color(0xFF0A4A3F),
-            onPrimaryContainer = Color(0xFFBFFFF0),
+            primaryContainer = Color(0xFF16312C),
+            onPrimaryContainer = Color(0xFF3DF5D0),
             // calm tonal colours for chips, segmented buttons and tonal buttons: dim teal, soft text
             secondaryContainer = Color(0xFF123A33),
             onSecondaryContainer = Color(0xFFD9F7F0),

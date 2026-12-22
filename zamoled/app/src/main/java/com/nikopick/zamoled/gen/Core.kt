@@ -122,11 +122,16 @@ data class WallpaperSpec(
     val vpos: Int = 1,
     /** Purrcast quiet zones: 0 off, 1 clock on top, 2 clock plus two cards (see [Zones]). */
     val zone: Int = 0,
+    /**
+     * The typed words are set over the finished picture, for styles that do not draw words themselves. A letter of its own in
+     * the key, so a favourite saved with left-over words before this existed still looks as it did.
+     */
+    val over: Boolean = false,
 ) {
     val key: String get() {
         val opts = (if (safe) "s" else "") + (if (white) "w" else "") +
             (if (align == 0) "l" else if (align == 2) "r" else "") + (if (vpos == 0) "t" else if (vpos == 2) "b" else "") +
-            (if (zone > 0) "p$zone" else "")
+            (if (zone > 0) "p$zone" else "") + (if (over) "o" else "")
         return "$styleId|$seed|$paletteId|$density|$layoutId|$black|${text.replace('|', ' ').replace('\n', ' ')}|$opts"
     }
     val style: Style get() = Styles.byId(styleId)
@@ -148,8 +153,40 @@ data class WallpaperSpec(
             val opts = if (p.size == 8) p[7] else ""
             return WallpaperSpec(p[0], seed, p[2], density, layout, black, if (p.size >= 7) p[6] else "", 's' in opts, 'w' in opts,
                 if ('l' in opts) 0 else if ('r' in opts) 2 else 1, if ('t' in opts) 0 else if ('b' in opts) 2 else 1,
-                opts.indexOf('p').let { i -> if (i >= 0 && i + 1 < opts.length) (opts[i + 1] - '0').coerceIn(0, Zones.COUNT - 1) else 0 })
+                opts.indexOf('p').let { i -> if (i >= 0 && i + 1 < opts.length) (opts[i + 1] - '0').coerceIn(0, Zones.COUNT - 1) else 0 },
+                'o' in opts)
         }
+    }
+}
+
+/** Words set over a finished picture: bold, condensed, white, wrapped to the screen and kept clear of its edges. */
+object WordsOver {
+    fun draw(canvas: Canvas, spec: WallpaperSpec, w: Int, h: Int) {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = -0xb0b0a
+            typeface = android.graphics.Typeface.create("sans-serif-condensed", android.graphics.Typeface.BOLD)
+            textSize = w * 0.113f
+            textAlign = when (spec.align) { 0 -> Paint.Align.LEFT; 2 -> Paint.Align.RIGHT; else -> Paint.Align.CENTER }
+        }
+        val edge = w * 0.06f
+        val lines = wrap(spec.text.trim(), w - 2 * edge) { paint.measureText(it) }
+        // One very long word is made smaller rather than cut off.
+        val widest = lines.maxOf { paint.measureText(it) }
+        if (widest > w - 2 * edge) paint.textSize *= (w - 2 * edge) / widest
+        val step = paint.textSize * 1.05f
+        val tall = step * lines.size
+        val top = when (spec.vpos) { 0 -> h * 0.28f; 2 -> h * 0.86f - tall; else -> h * 0.42f - tall / 2 }
+        val x = when (spec.align) { 0 -> edge; 2 -> w - edge; else -> w / 2f }
+        lines.forEachIndexed { i, line -> canvas.drawText(line, x, top + step * i + paint.textSize * 0.82f, paint) }
+    }
+
+    fun wrap(text: String, width: Float, measure: (String) -> Float): List<String> {
+        val out = ArrayList<String>()
+        for (word in text.split(' ').filter { it.isNotEmpty() }) {
+            val longer = if (out.isEmpty()) word else out.last() + " " + word
+            if (out.isNotEmpty() && measure(longer) <= width) out[out.size - 1] = longer else out.add(word)
+        }
+        return out
     }
 }
 
@@ -448,6 +485,7 @@ object Renderer {
         if (spec.zone > 0) Zones.dim(canvas, spec.zone, widthPx, heightPx)
         val black = maxOf(spec.black, spec.style.minBlack)
         if (black > 0.01f) crush(bmp, black)
+        if (spec.over && !spec.style.usesText && spec.text.isNotBlank()) WordsOver.draw(canvas, spec, widthPx, heightPx)
         return bmp
     }
 

@@ -32,6 +32,9 @@ Newest first. Built from the git history and Zamoled's release notes. Entries fo
 
 ## Zamoled
 
+- **9.0.0** (not released yet): A full redesign. A wallpaper grows out of the card you tap, follows your finger sideways to the next one and closes when you pull it down. Three pages (Explore, Categories, Favorites), one Customize sheet, and your own words on any wallpaper.
+  - Fixed: edits lost when turning the phone, Back after Shuffle, saves and sets that stopped when you left the screen, favourites in a random order, and the daily wallpaper giving up after a failed try.
+  - Lighter: pictures are looked up and drawn in the background, neighbours are ready before you swipe, and Settings opens at once.
 - **8.8.1**: Fixes "Unexpected download address" when updating in the app (the repo moved to a new GitHub name). Install it by hand once.
 - **8.8.0**: The Cat Club card shows Purrcast's new weather cat for the weather Purrcast last saw, in the festive look of the day (Doomsday hood and mask, Christmas Santa hat). Needs Purrcast 2.8.0.
 - **8.7.0**: A pitch-black Christmas wallpaper category with 13 styles (Snowfall, Crystals, Star of Night, Frosted Crystal, Falling Gold, Glass Baubles, Snow Globe Night, Northern Ribbon, Aurora Ridge, Bokeh Lights, Moon Forest and richer Snowfall and Crystals). Every control works on every style. Listed until 3 Jan 2027; saved favourites keep opening.

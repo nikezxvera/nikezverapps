@@ -27,6 +27,8 @@ object Screen {
             wm.defaultDisplay.getRealMetrics(m)
             m.widthPixels to m.heightPixels
         }
+        // A display that has not said its size yet keeps the usual one; a zero here would break every picture.
+        if (w <= 0 || h <= 0) return
         width = min(w, h)
         height = max(w, h)
     }

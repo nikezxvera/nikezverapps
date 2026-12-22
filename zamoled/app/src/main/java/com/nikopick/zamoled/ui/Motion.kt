@@ -1,57 +1,59 @@
 package com.nikopick.zamoled.ui
 
-import androidx.compose.animation.AnimatedVisibilityScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.SpringSpec
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 
-/** Spring tokens in the spirit of the Material 3 expressive motion scheme. */
+/**
+ * The trio's movement. Everything settles without a wobble, and only position, size and opacity move. With "Remove
+ * animations" on, the system makes all of it instant.
+ */
 object Motion {
-    // trio feel: snappy and settled. No overshoot, no wobble.
-    fun <T> spatial(): SpringSpec<T> = spring(dampingRatio = 1f, stiffness = 700f)
-    fun <T> bouncy(): SpringSpec<T> = spring(dampingRatio = 0.9f, stiffness = 900f)
-    fun <T> effects(): SpringSpec<T> = spring(dampingRatio = 1f, stiffness = 1600f)
+    val Ease = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
+
+    /** A choice moving from one option to another. */
+    fun <T> switch(): FiniteAnimationSpec<T> = tween(160, easing = Ease)
+
+    /** A page or a row arriving. */
+    fun <T> rise(): FiniteAnimationSpec<T> = tween(200, easing = Ease)
+
+    /** Critically damped, [rate] per second: 24 opens a picture, 26 closes it, 30 closes a sheet. */
+    fun settle(rate: Float = 26f): SpringSpec<Float> = spring(dampingRatio = 1f, stiffness = rate * rate, visibilityThreshold = 0.0005f)
 }
 
 fun lerpF(a: Float, b: Float, t: Float): Float = a + (b - a) * t
 
-/** Cards squish slightly while pressed and spring back on release. */
+/** Whatever is touched gives a little: 90 ms down, 120 ms back. */
 @Composable
 fun Modifier.pressScale(interaction: InteractionSource, pressed: Float = 0.94f): Modifier {
     val isPressed by interaction.collectIsPressedAsState()
-    // 90 ms down, 120 ms back: transform only
-    val scale by animateFloatAsState(
-        if (isPressed) pressed else 1f,
-        tween(if (isPressed) 90 else 120, easing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)),
-        label = "press",
-    )
+    val scale = animateFloatAsState(if (isPressed) pressed else 1f, tween(if (isPressed) 90 else 120, easing = Motion.Ease), label = "press")
     return graphicsLayer {
-        scaleX = scale
-        scaleY = scale
+        scaleX = scale.value
+        scaleY = scale.value
     }
 }
 
@@ -59,72 +61,62 @@ private object SeenItems {
     val keys = HashSet<String>()
 }
 
-/** Pops an item in (rise + fade + grow) the first time it appears, staggered by column. */
+/** Rises and fades in the first time [key] is shown. The first five follow each other by 20 ms; anything further down is just there. */
 @Composable
 fun Modifier.enterOnce(key: String, index: Int): Modifier {
-    val seen = remember(key) { key in SeenItems.keys }
+    val seen = remember(key) { index > 7 || key in SeenItems.keys }
     val progress = remember(key) { Animatable(if (seen) 1f else 0f) }
     LaunchedEffect(key) {
-        if (!seen) {
-            SeenItems.keys += key
-            delay((index % 6) * 40L)
-            progress.animateTo(1f, spring(dampingRatio = 0.72f, stiffness = 260f))
-        }
+        SeenItems.keys += key
+        if (!seen) progress.animateTo(1f, tween(200, delayMillis = minOf(index, 5) * 20, easing = Motion.Ease))
     }
+    return riseBy { progress.value }
+}
+
+/** A page that comes in as a whole each time [page] changes. */
+@Composable
+fun Modifier.enterPage(page: Any): Modifier {
+    val progress = remember(page) { Animatable(0f) }
+    LaunchedEffect(page) { progress.animateTo(1f, Motion.rise()) }
+    return riseBy { progress.value }
+}
+
+@Composable
+private fun Modifier.riseBy(progress: () -> Float): Modifier {
+    val rise = with(LocalDensity.current) { 6.dp.toPx() }
     return graphicsLayer {
-        val p = progress.value
-        alpha = p.coerceIn(0f, 1f)
-        translationY = (1f - p) * 60f
+        val p = progress()
+        alpha = p
+        translationY = (1f - p) * rise
     }
 }
 
-val LocalShimmer = androidx.compose.runtime.compositionLocalOf<androidx.compose.runtime.State<Float>?> { null }
+/** One clock for every loading card, and it only ticks while at least one of them is on screen. */
+private object ShimmerClock {
+    var waiting by mutableIntStateOf(0)
+    var x by mutableFloatStateOf(0f)
+}
 
-/**
- * Placeholder shimmer. There is one clock for the whole screen, read only while drawing, so
- * thirty loading cards cost one animation and no recomposition rather than thirty of each.
- */
+/** Runs the loading clock. One of these at the root of the app is enough. */
 @Composable
-fun ProvideShimmer(content: @Composable () -> Unit) {
-    val transition = rememberInfiniteTransition(label = "shimmer")
-    val x = transition.animateFloat(
-        initialValue = -500f,
-        targetValue = 1300f,
-        animationSpec = infiniteRepeatable(tween(1400, easing = LinearEasing)),
-        label = "shimmerX",
-    )
-    androidx.compose.runtime.CompositionLocalProvider(LocalShimmer provides x, content = content)
+fun ShimmerDriver() {
+    if (ShimmerClock.waiting == 0) return
+    LaunchedEffect(Unit) {
+        Animatable(-500f).animateTo(1300f, infiniteRepeatable(tween(1400, easing = LinearEasing))) { ShimmerClock.x = value }
+    }
 }
 
 @Composable
 fun Modifier.shimmer(): Modifier {
-    val clock = LocalShimmer.current
-    val base = MaterialTheme.colorScheme.surfaceContainer
-    val highlight = MaterialTheme.colorScheme.surfaceContainerHighest
-    val colors = remember(base, highlight) { listOf(base, highlight, base) }
-    return drawBehind {
-        val x = clock?.value ?: 0f
-        drawRect(Brush.linearGradient(colors, start = Offset(x, 0f), end = Offset(x + 500f, 500f)))
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        ShimmerClock.waiting++
+        onDispose { ShimmerClock.waiting-- }
     }
-}
-
-@OptIn(ExperimentalSharedTransitionApi::class)
-val LocalSharedScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
-val LocalNavAnimScope = staticCompositionLocalOf<AnimatedVisibilityScope?> { null }
-
-/** Links a wallpaper thumbnail to the full-screen preview so it flies between screens. */
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-fun Modifier.sharedWallpaper(key: String, shape: Shape): Modifier {
-    val shared = LocalSharedScope.current ?: return this
-    val anim = LocalNavAnimScope.current ?: return this
-    val base = this
-    return with(shared) {
-        base.sharedElement(
-            state = rememberSharedContentState(key = "wallpaper-$key"),
-            animatedVisibilityScope = anim,
-            boundsTransform = { _, _ -> spring(dampingRatio = 0.85f, stiffness = 300f) },
-            clipInOverlayDuringTransition = OverlayClip(shape),
-        )
+    val base = Well
+    val highlight = Color(0xFF2A2A32)
+    val colors = remember { listOf(base, highlight, base) }
+    return drawBehind {
+        val x = ShimmerClock.x
+        drawRect(Brush.linearGradient(colors, start = Offset(x, 0f), end = Offset(x + 500f, 500f)))
     }
 }

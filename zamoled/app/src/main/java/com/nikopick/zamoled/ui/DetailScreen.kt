@@ -1,996 +1,449 @@
 package com.nikopick.zamoled.ui
 
+import android.content.Context
 import android.graphics.Bitmap
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
+import android.text.format.DateFormat
+import android.widget.Toast
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import com.nikopick.zamoled.gen.Styles
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.FileDownload
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.Smartphone
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.Wallpaper
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilledTonalIconToggleButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.sp
-import com.nikopick.zamoled.data.ShareLink
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.nikopick.zamoled.data.AppScope
 import com.nikopick.zamoled.data.FavoritesStore
 import com.nikopick.zamoled.data.Resolution
 import com.nikopick.zamoled.data.Screen
+import com.nikopick.zamoled.data.ShareLink
 import com.nikopick.zamoled.data.WallpaperActions
 import com.nikopick.zamoled.data.WallpaperTarget
-import com.nikopick.zamoled.gen.DoodleLayout
-import com.nikopick.zamoled.gen.Palette
-import com.nikopick.zamoled.gen.Palettes
 import com.nikopick.zamoled.gen.Renderer
 import com.nikopick.zamoled.gen.WallpaperSpec
-import com.nikopick.zamoled.gen.Zones
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.random.Random
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Pulled down further than this, the picture goes back to its card. */
+private const val CLOSE_DP = 110f
+
+/** What is drawn over the picture so it can be judged where it will be seen. */
+enum class Preview(val label: String) { CLOCK("Clock"), HOME("Home screen"), NOTHING("Nothing") }
+
+private enum class Panel2 { CUSTOMIZE, APPLY }
+
+private val SpecSaver = Saver<androidx.compose.runtime.MutableState<WallpaperSpec>, String>({ it.value.key }, { k -> WallpaperSpec.fromKey(k)?.let { mutableStateOf(it) } })
+private val TrailSaver = listSaver<VariationTrail, String>({ it.keys() }, { VariationTrail.of(it) })
+
+private fun sibling(spec: WallpaperSpec) = spec.copy(seed = spec.seed xor 0x5DEECE66DL, paletteId = spec.palette.id)
+
+/** A finished full-size drawing and what it is a drawing of. */
+private class Sharp(val key: String, val bitmap: Bitmap)
+
 @Composable
-fun DetailScreen(initial: WallpaperSpec, favorites: FavoritesStore, onBack: () -> Unit, onMoreLikeThis: (String) -> Unit = {}) {
+fun DetailScreen(initial: WallpaperSpec, flight: Flight, favorites: FavoritesStore, onClosed: () -> Unit, onMoreLikeThis: (String) -> Unit) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
+    val density = LocalDensity.current.density
     val scope = rememberCoroutineScope()
-    val snackbar = remember { SnackbarHostState() }
+    val toast = remember { ToastState(scope) }
 
-    var spec by remember(initial.key) { mutableStateOf(initial) }
-    val placeholder = remember(initial.key) { ThumbCache.peekBest(initial) }
-    var preview by remember { mutableStateOf<Bitmap?>(null) }
-    var blackShare by remember { mutableStateOf<Float?>(null) }
-    var rendering by remember { mutableStateOf(true) }
-    var busy by remember { mutableStateOf(false) }
-    var chrome by remember { mutableStateOf(true) }
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    var showApply by remember { mutableStateOf(false) }
-    var celebration by remember { mutableStateOf<String?>(null) }
-    var lastCelebration by remember { mutableStateOf("") }
+    // The recipe and the way here are kept through a rotation and through the app being put away.
+    var spec by rememberSaveable(saver = SpecSaver) { mutableStateOf(initial) }
+    val trail = rememberSaveable(saver = TrailSaver) { VariationTrail() }
     var resolution by rememberSaveable { mutableStateOf(Resolution.SCREEN) }
-    var detail by remember(spec.styleId, spec.seed) { mutableFloatStateOf(spec.density) }
-    var blackLevel by remember(spec.styleId, spec.seed) { mutableFloatStateOf(spec.black) }
-    var words by remember(spec.styleId) { mutableStateOf(spec.text) }
-    var showClock by rememberSaveable { mutableStateOf(false) }
-    // Variations already seen, so a swipe right can go back to them.
-    val trail = remember { mutableStateListOf<WallpaperSpec>() }
-    var drag by remember { mutableFloatStateOf(0f) }
+    var preview by rememberSaveable { mutableStateOf(Preview.CLOCK) }
+    var panel by rememberSaveable { mutableStateOf<Panel2?>(null) }
+    val sheet = remember { SheetState(scope, open = panel != null) }
+    var chrome by remember { mutableStateOf(true) }
+    var busy by remember { mutableStateOf(false) }
+
+    val art = remember { Art(scope, ThumbCache.peekBest(spec)) }
+    var sharp by remember { mutableStateOf<Sharp?>(null) }
+    var off by remember { mutableStateOf(PixelsOff.peek(spec.key)) }
+    // The next variation follows from this one, so it can be drawn before you ask, and going back and forth shows the same pictures.
+    val upcoming = remember(spec) { spec.copy(seed = Random(spec.seed).nextLong()) }
+    var nextPicture by remember { mutableStateOf<Bitmap?>(null) }
+    var previousPicture by remember { mutableStateOf<Bitmap?>(null) }
+
+    LaunchedEffect(Unit) { if (flight.t < 1f) flight.open() }
+    LaunchedEffect(spec) {
+        flight.changed = spec != initial
+        nextPicture = ThumbCache.peek(upcoming, ThumbCache.SMALL)
+        previousPicture = trail.previous?.let { ThumbCache.peekBest(it) }
+        off = PixelsOff.peek(spec.key)
+        // First the small picture, which is nearly always there already; the full drawing waits until nothing moves.
+        val quick = ThumbCache.peekBest(spec) ?: ThumbCache.load(spec, ThumbCache.SMALL)
+        art.show(quick)
+        off = PixelsOff.of(spec.key, quick)
+        snapshotFlow { flight.covers && !flight.moving }.first { it }
+        if (sharp?.key != spec.key) {
+            val full = withContext(renderDispatcher) { Renderer.render(spec, Screen.width, Screen.height).also { it.prepareToDraw() } }
+            sharp = Sharp(spec.key, full)
+            art.show(full)
+        }
+        if (nextPicture == null) nextPicture = ThumbCache.load(upcoming, ThumbCache.SMALL)
+        if (previousPicture == null) previousPicture = trail.previous?.let { ThumbCache.load(it, ThumbCache.SMALL) }
+    }
+
+    fun close(velocity: Float = 0f) {
+        sheet.close()
+        flight.close(velocity, onClosed)
+    }
 
     fun nextVariation() {
-        trail.add(spec)
-        if (trail.size > 30) trail.removeAt(0)
-        spec = spec.copy(seed = Random.nextLong())
+        spec = trail.next(spec, upcoming.seed)
     }
 
     fun previousVariation() {
-        if (trail.isNotEmpty()) spec = trail.removeAt(trail.size - 1)
+        trail.back()?.let { spec = it }
     }
-    val zoom = remember { Animatable(1f) }
-    val shuffleSpin = remember { Animatable(0f) }
 
-    BackHandler(onBack = onBack)
-
-    LaunchedEffect(spec) {
-        rendering = true
-        blackShare = null
-        val bmp = withContext(renderDispatcher) { Renderer.render(spec, Screen.width, Screen.height) }
-        preview = bmp
-        rendering = false
-        blackShare = withContext(renderDispatcher) { Renderer.blackRatio(bmp) }
+    /** The neighbour has arrived in the middle: it becomes the picture, in the same frame. */
+    fun turned(way: Int) {
+        val arrived = if (way > 0) nextPicture else previousPicture
+        if (arrived != null) art.show(arrived, atOnce = true) else art.clear()
+        flight.slide = 0f
+        if (way > 0) nextVariation() else previousVariation()
     }
-    // Each new render settles in with a gentle zoom.
-    LaunchedEffect(preview) {
-        if (preview != null) {
-            zoom.snapTo(1.06f)
-            zoom.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
+
+    // ---- Saving and setting go on even if you leave at once ----
+    var here by remember { mutableStateOf(true) }
+    DisposableEffect(Unit) { onDispose { here = false } }
+    val app = context.applicationContext
+
+    fun work(start: String, block: suspend () -> String) {
+        if (busy) return
+        busy = true
+        toast.say(start, keep = true)
+        AppScope.io.launch {
+            val done = runCatching { block() }.getOrElse { "That needs more memory than is free. Close some apps and try again." }
+            withContext(Dispatchers.Main) {
+                busy = false
+                if (here) {
+                    toast.say(done)
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                } else {
+                    Toast.makeText(app, done, Toast.LENGTH_SHORT).show()
+                }
+            }
         }
     }
-    LaunchedEffect(celebration) {
-        if (celebration != null) {
-            delay(1600)
-            celebration = null
+
+    fun save() {
+        val what = spec
+        val size = resolution
+        val ready = sharp?.takeIf { it.key == what.key && size == Resolution.SCREEN }?.bitmap
+        work("Saving…") {
+            val picture = ready ?: withContext(renderDispatcher) { Renderer.render(what, size.width, size.height) }
+            if (WallpaperActions.saveToGallery(app, picture, "zamoled_${what.styleId}_${what.seed.toULong().toString(16)}") != null) "Saved to your phone"
+            else "Couldn't save. Check storage space and try again."
         }
     }
 
-    fun celebrate(message: String) {
-        lastCelebration = message
-        celebration = message
-        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+    fun apply(target: WallpaperTarget, pair: Boolean) {
+        val what = spec
+        val ready = sharp?.takeIf { it.key == what.key }?.bitmap
+        sheet.close(then = { panel = null })
+        work("Setting your wallpaper…") {
+            val picture = ready ?: withContext(renderDispatcher) { Renderer.render(what, Screen.width, Screen.height) }
+            val ok = if (pair) {
+                val other = withContext(renderDispatcher) { Renderer.render(sibling(what), Screen.width, Screen.height) }
+                WallpaperActions.setWallpaper(app, picture, WallpaperTarget.HOME) && WallpaperActions.setWallpaper(app, other, WallpaperTarget.LOCK)
+            } else {
+                WallpaperActions.setWallpaper(app, picture, target)
+            }
+            if (!ok) "Couldn't set the wallpaper on this device." else if (pair) "Matching pair applied" else "Wallpaper applied"
+        }
     }
 
-    suspend fun bitmapFor(res: Resolution): Bitmap {
-        val current = preview
-        if (res == Resolution.SCREEN && current != null) return current
-        return withContext(renderDispatcher) { Renderer.render(spec, res.width, res.height) }
-    }
+    BackSwipe(
+        enabled = true,
+        onProgress = { p ->
+            if (sheet.visible) { sheet.hold(); sheet.x = 1f - p * 0.3f } else { flight.hold(); flight.t = 1f - p * 0.35f }
+        },
+        onCancel = { if (sheet.visible) sheet.open() else flight.open() },
+        onBack = { if (sheet.visible) sheet.close(then = { panel = null }) else close() },
+    )
 
-    fun fileName() = "zamoled_${spec.styleId}_${spec.seed.toULong().toString(16)}"
+    val gestures by rememberUpdatedState(object : PictureGestures {
+        private val idle get() = sheet.visible || flight.t < 0.5f
+        override fun down() { if (!sheet.visible) flight.hold() }
+        override fun nothing() { if (!sheet.visible) flight.open() }
+        override fun tap() {
+            if (sheet.visible) sheet.close(then = { panel = null }) else {
+                if (flight.covers && flight.slide == 0f) chrome = !chrome
+                flight.open()
+            }
+        }
+        override fun sideways(dx: Float) {
+            if (idle) return
+            // With nothing to go back to, the picture gives a little and no more.
+            flight.slide = if (dx > 0f && trail.previous == null) dx * 0.35f else dx
+        }
+        override fun sidewaysEnd(dx: Float, velocity: Float) {
+            if (idle) return
+            val wide = Screen.width.toFloat().coerceAtMost(app.resources.displayMetrics.widthPixels.toFloat())
+            val way = settle(dx, velocity, wide, FLICK_DP * density).let { if (it < 0 && trail.previous == null) 0 else it }
+            val travel = app.resources.displayMetrics.widthPixels + 12f * density
+            if (way == 0) flight.slideTo(0f, 0f) { flight.open() } else flight.slideTo(-way * travel, velocity) { turned(way) }
+        }
+        override fun pull(dx: Float, dy: Float) {
+            if (idle) return
+            flight.t = 1f - (dy / (900f * density)).coerceAtMost(0.45f)
+            flight.ox = dx * 0.6f
+            flight.oy = dy * 0.55f
+        }
+        override fun pullEnd(dy: Float, velocity: Float) {
+            if (sheet.visible) return
+            if (velocity > FLICK_DP * density || (dy > CLOSE_DP * density && velocity > -FLICK_DP * density)) close(velocity / (900f * density)) else flight.open()
+        }
+    })
 
-    fun save() = scope.launch {
-        busy = true
-        val bmp = bitmapFor(resolution)
-        val uri = WallpaperActions.saveToGallery(context, bmp, fileName())
-        if (bmp !== preview) bmp.recycle()
-        busy = false
-        if (uri != null) celebrate("Saved in ${resolution.label}") else snackbar.showSnackbar("Couldn't save. Check storage space and try again.")
-    }
-
-    fun apply(target: WallpaperTarget) = scope.launch {
-        busy = true
-        val ok = WallpaperActions.setWallpaper(context, bitmapFor(Resolution.SCREEN), target)
-        busy = false
-        if (ok) celebrate("Wallpaper applied") else snackbar.showSnackbar("Couldn't set the wallpaper on this device.")
-    }
-
-    // The same style and palette twice: this one on the home screen, a sibling on the lock screen.
-    fun applyPair() = scope.launch {
-        busy = true
-        val home = bitmapFor(Resolution.SCREEN)
-        val sibling = spec.copy(seed = spec.seed xor 0x5DEECE66DL, paletteId = spec.palette.id)
-        val lock = withContext(renderDispatcher) { Renderer.render(sibling, Screen.width, Screen.height) }
-        val ok = WallpaperActions.setWallpaper(context, home, WallpaperTarget.HOME) &&
-            WallpaperActions.setWallpaper(context, lock, WallpaperTarget.LOCK)
-        lock.recycle()
-        busy = false
-        if (ok) celebrate("Matching pair applied") else snackbar.showSnackbar("Couldn't set the wallpaper on this device.")
-    }
-
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        // Wallpaper preview: starts from the cached thumbnail so the shared-element flight has a picture,
-        // then crossfades to the full-resolution render.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val sheetTall = if (maxHeight < 640.dp) maxHeight - 48.dp else 404.dp
+        Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = (flight.t * 1.15f).coerceIn(0f, 1f)) })
         Box(
             Modifier
                 .fillMaxSize()
-                .sharedWallpaper(initial.key, RectangleShape)
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { chrome = !chrome }
-                // Swipe left for a new variation, right to go back to the last one.
-                .pointerInput(Unit) {
-                    detectHorizontalDragGestures(
-                        onDragStart = { drag = 0f },
-                        onDragEnd = {
-                            if (drag < -90f) nextVariation() else if (drag > 90f) previousVariation()
-                            drag = 0f
-                        },
-                        onDragCancel = { drag = 0f },
-                    ) { _, amount -> drag += amount }
+                .graphicsLayer { with(flight) { place() } }
+                .pointerInput(Unit) { pictureGestures { gestures } }
+                .semantics {
+                    customActions = listOf(
+                        CustomAccessibilityAction("Next variation") { nextVariation(); true },
+                        CustomAccessibilityAction("Previous variation") { previousVariation(); true },
+                    )
                 },
         ) {
-            placeholder?.let {
-                Image(it.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            }
-            Crossfade(targetState = preview, animationSpec = tween(450), label = "preview") { bmp ->
-                if (bmp != null) {
-                    Image(
-                        bmp.asImageBitmap(),
-                        contentDescription = "${spec.style.name} wallpaper preview",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize().graphicsLayer {
-                            scaleX = zoom.value
-                            scaleY = zoom.value
-                        },
-                    )
-                }
-            }
+            ArtStrip(flight, art, previousPicture, nextPicture, "${spec.style.name} wallpaper")
         }
 
-        if (showClock) ClockOverlay(lockScreen = !chrome)
-
-        AnimatedVisibility(
-            visible = chrome,
-            enter = slideInVertically(Motion.spatial()) { -it } + fadeIn(),
-            exit = slideOutVertically(Motion.spatial()) { -it } + fadeOut(),
-            modifier = Modifier.align(Alignment.TopCenter),
-        ) {
-            TopControls(
-                spec = spec,
-                favorite = favorites.isFavorite(spec),
-                clock = showClock,
-                onClock = { showClock = !showClock },
-                onBack = onBack,
-                onFavorite = {
-                    favorites.toggle(spec)
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                },
-            )
-        }
-
-        AnimatedVisibility(
-            visible = chrome,
-            enter = slideInVertically(Motion.spatial()) { it } + fadeIn(),
-            exit = slideOutVertically(Motion.spatial()) { it } + fadeOut(),
-            modifier = Modifier.align(Alignment.BottomCenter),
-        ) {
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
-                shadowElevation = 12.dp,
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .padding(horizontal = 10.dp, vertical = 8.dp)
-                    .fillMaxWidth(),
-            ) {
-                Column(Modifier.animateContentSize(Motion.spatial()).padding(8.dp)) {
-                    AnimatedVisibility(
-                        visible = rendering || busy,
-                        enter = expandVertically() + fadeIn(),
-                        exit = shrinkVertically() + fadeOut(),
-                    ) {
-                        LinearProgressIndicator(
-                            strokeCap = StrokeCap.Round,
-                            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp),
-                        )
-                    }
-                    AnimatedVisibility(
-                        visible = expanded,
-                        enter = expandVertically(Motion.spatial()) + fadeIn(),
-                        exit = shrinkVertically(Motion.spatial()) + fadeOut(),
-                    ) {
-                        CustomizePanel(
-                            spec = spec,
-                            detail = detail,
-                            resolution = resolution,
-                            onStyle = { spec = spec.copy(styleId = it) },
-                            onPalette = { spec = spec.copy(paletteId = it) },
-                            onDetail = { detail = it },
-                            onDetailDone = { spec = spec.copy(density = (detail * 10).roundToInt() / 10f) },
-                            onResolution = { resolution = it },
-                            onLayout = { spec = spec.copy(layoutId = it) },
-                            black = blackLevel,
-                            onBlack = { blackLevel = it },
-                            onBlackDone = { spec = spec.copy(black = (blackLevel * 20).roundToInt() / 20f) },
-                            words = words,
-                            onWords = { words = it.take(80).replace('|', ' ').replace('\n', ' ') },
-                            onWordsDone = { spec = spec.copy(text = words.trim()) },
-                            onSafe = { spec = spec.copy(safe = it) },
-                            onZone = { spec = spec.copy(zone = it) },
-                            onDetailPreset = { detail = it; spec = spec.copy(density = it) },
-                            onBlackPreset = { blackLevel = it; spec = spec.copy(black = it) },
-                            onWhite = { spec = spec.copy(white = it) },
-                            onAlign = { spec = spec.copy(align = it) },
-                            onVpos = { spec = spec.copy(vpos = it) },
-                            onShare = { ShareLink.share(context, spec) },
-                            onMore = { onMoreLikeThis(spec.styleId) },
-                        )
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        BlackMeter(blackShare) {
-                            scope.launch {
-                                snackbar.currentSnackbarData?.dismiss()
-                                snackbar.showSnackbar(
-                                    blackShare?.let { "${(it * 100).roundToInt()}% of pixels are pure black, so your OLED screen keeps them switched off." }
-                                        ?: "Measuring how much of this wallpaper is pure black…",
-                                )
-                            }
-                        }
-                        IconButton(onClick = {
-                            spec = spec.copy(seed = Random.nextLong())
-                            scope.launch { shuffleSpin.animateTo(shuffleSpin.value + 180f, Motion.bouncy()) }
-                        }) {
-                            Icon(
-                                Icons.Rounded.Shuffle,
-                                contentDescription = "Shuffle",
-                                modifier = Modifier.graphicsLayer { rotationY = shuffleSpin.value },
-                            )
-                        }
-                        FilledTonalIconToggleButton(checked = expanded, onCheckedChange = { expanded = it }) {
-                            Icon(Icons.Rounded.Tune, contentDescription = "Customize")
-                        }
-                        IconButton(onClick = { save() }, enabled = !busy && !rendering) {
-                            Icon(Icons.Rounded.FileDownload, contentDescription = "Save to gallery")
-                        }
-                        Spacer(Modifier.weight(1f))
-                        val applyInteraction = remember { MutableInteractionSource() }
-                        SoftButton(
-                            onClick = { showApply = true },
-                            enabled = !busy && !rendering,
-                            interactionSource = applyInteraction,
-                            contentPadding = PaddingValues(horizontal = 18.dp),
-                            modifier = Modifier.height(48.dp).pressScale(applyInteraction),
-                        ) {
-                            Icon(Icons.Rounded.Wallpaper, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("Apply")
-                        }
-                    }
+        val shown by animateFloatAsState(if (chrome) 1f else 0f, Motion.switch(), label = "chrome")
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = ((flight.t - 0.72f) / 0.28f).coerceIn(0f, 1f) }) {
+            Box(Modifier.fillMaxWidth().height(150.dp).graphicsLayer { alpha = shown }.drawWithCache {
+                val shade = Brush.verticalGradient(listOf(Color(0xB3000000), Color.Transparent))
+                onDrawBehind { drawRect(shade) }
+            })
+            Stage(preview, spec, bare = !chrome)
+            if (shown > 0f) {
+                Row(Modifier.fillMaxWidth().graphicsLayer { alpha = shown }.statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    RoundButton(Ic.back, "Back", { close() })
+                    Heart(favorites.isFavorite(spec), spec.style.name, {
+                        favorites.toggle(spec)
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    }, fill = com.nikopick.zamoled.ui.Panel, size = 52.dp, idle = Ink)
                 }
-            }
-        }
-
-        AnimatedVisibility(
-            visible = celebration != null,
-            enter = scaleIn(spring(dampingRatio = 0.5f, stiffness = 450f), initialScale = 0.4f) + fadeIn(),
-            exit = scaleOut(targetScale = 0.85f) + fadeOut(),
-            modifier = Modifier.align(Alignment.Center),
-        ) {
-            Surface(shape = RoundedCornerShape(36.dp), color = MaterialTheme.colorScheme.primaryContainer, shadowElevation = 16.dp) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.padding(horizontal = 32.dp, vertical = 24.dp),
-                ) {
-                    Icon(
-                        Icons.Rounded.CheckCircle,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(52.dp),
-                    )
-                    Text(lastCelebration, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                }
-            }
-        }
-
-        SnackbarHost(
-            snackbar,
-            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 72.dp),
-        )
-    }
-
-    if (showApply) {
-        ModalBottomSheet(
-            onDismissRequest = { showApply = false },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            Text(
-                "Set wallpaper on",
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-            )
-            WallpaperTarget.entries.forEach { target ->
-                val icon: ImageVector = when (target) {
-                    WallpaperTarget.HOME -> Icons.Rounded.Home
-                    WallpaperTarget.LOCK -> Icons.Rounded.Lock
-                    WallpaperTarget.BOTH -> Icons.Rounded.Smartphone
-                }
-                ListItem(
-                    headlineContent = { Text(target.label, style = MaterialTheme.typography.titleMedium) },
-                    leadingContent = {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(44.dp)
-                                .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(18.dp)),
-                        ) {
-                            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-                        }
+                InfoCard(
+                    spec, off, busy,
+                    onShuffle = { nextVariation() },
+                    onCustomize = { panel = Panel2.CUSTOMIZE; sheet.open() },
+                    onSave = { save() },
+                    onApply = { panel = Panel2.APPLY; sheet.open() },
+                    onExplain = { toast.say(off?.let { "$it% of the pixels are pure black, so an OLED screen keeps them switched off" } ?: "Measuring how much is pure black") },
+                    modifier = Modifier.align(Alignment.BottomCenter).graphicsLayer {
+                        translationY = sheet.x * 220.dp.toPx() + (1f - shown) * 24.dp.toPx()
+                        alpha = (1f - sheet.x) * shown
                     },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    modifier = Modifier
-                        .padding(horizontal = 8.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .clickable {
-                            showApply = false
-                            apply(target)
-                        },
                 )
             }
-            ListItem(
-                headlineContent = { Text("Matching pair", style = MaterialTheme.typography.titleMedium) },
-                supportingContent = { Text("This one on home, a sibling in the same style and colours on lock") },
-                leadingContent = {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(44.dp)
-                            .background(MaterialTheme.colorScheme.tertiaryContainer, RoundedCornerShape(18.dp)),
-                    ) {
-                        Icon(Icons.Rounded.Wallpaper, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
-                    }
-                },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                modifier = Modifier
-                    .padding(horizontal = 8.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .clickable {
-                        showApply = false
-                        applyPair()
-                    },
-            )
-            Spacer(Modifier.navigationBarsPadding().padding(bottom = 16.dp))
         }
+
+        when (panel) {
+            Panel2.CUSTOMIZE -> BottomPanel(sheet, "Customize", { panel = null }, Modifier.align(Alignment.BottomCenter).widthIn(max = 640.dp), sheetTall) {
+                CustomizeTabs(
+                    spec, { spec = it }, resolution, { resolution = it }, preview, { preview = it },
+                    onShare = { ShareLink.share(context, spec) },
+                    onMore = { onMoreLikeThis(spec.styleId); close() },
+                )
+            }
+            Panel2.APPLY -> BottomPanel(sheet, "Set wallpaper on", { panel = null }, Modifier.align(Alignment.BottomCenter).widthIn(max = 640.dp), sheetTall) {
+                ApplyChoices(spec, sibling(spec), enabled = !busy, onApply = { target, pair -> apply(target, pair) })
+            }
+            null -> Unit
+        }
+        ToastPill(toast, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 100.dp))
     }
 }
 
-private enum class EditTab(val label: String) { DESIGN("Design"), COLOR("Color"), TUNE("Tune"), WORDS("Words"), SAVE("Save") }
-
-/**
- * The editor: five small tabs and one short strip under them, so the wallpaper stays in view. Design, Color and Tune
- * (Detail and Black level) are there for every wallpaper in every category.
- */
+/** The card at the bottom: what this is, how much of it is switched off, and the four things you can do. */
 @Composable
-private fun CustomizePanel(
-    spec: WallpaperSpec,
-    detail: Float,
-    resolution: Resolution,
-    onStyle: (String) -> Unit,
-    onPalette: (String) -> Unit,
-    onDetail: (Float) -> Unit,
-    onDetailDone: () -> Unit,
-    onResolution: (Resolution) -> Unit,
-    onLayout: (String) -> Unit,
-    black: Float,
-    onBlack: (Float) -> Unit,
-    onBlackDone: () -> Unit,
-    words: String,
-    onWords: (String) -> Unit,
-    onWordsDone: () -> Unit,
-    onSafe: (Boolean) -> Unit,
-    onZone: (Int) -> Unit,
-    onDetailPreset: (Float) -> Unit,
-    onBlackPreset: (Float) -> Unit,
-    onWhite: (Boolean) -> Unit,
-    onAlign: (Int) -> Unit,
-    onVpos: (Int) -> Unit,
-    onShare: () -> Unit,
-    onMore: () -> Unit,
+private fun InfoCard(
+    spec: WallpaperSpec, off: Int?, busy: Boolean,
+    onShuffle: () -> Unit, onCustomize: () -> Unit, onSave: () -> Unit, onApply: () -> Unit, onExplain: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    var picked by rememberSaveable { mutableStateOf(EditTab.TUNE.name) }
-    val tabs = EditTab.entries.filter { it != EditTab.WORDS || spec.style.usesText }
-    val tab = tabs.firstOrNull { it.name == picked } ?: EditTab.TUNE
+    val bar by animateFloatAsState((off ?: 0) / 100f, androidx.compose.animation.core.tween(240, easing = Motion.Ease), label = "off")
     Column(
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier.padding(horizontal = 4.dp).padding(top = 2.dp, bottom = 8.dp),
+        modifier
+            .navigationBarsPadding()
+            .padding(12.dp)
+            .widthIn(max = 560.dp)
+            .fillMaxWidth()
+            .background(com.nikopick.zamoled.ui.Panel, CardShape)
+            // a touch on the card is not a touch on the picture
+            .pointerInput(Unit) { detectTapGestures { } }
+            .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 16.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-            tabs.forEach { t ->
-                val on = t == tab
-                Surface(
-                    onClick = { picked = t.name },
-                    shape = RoundedCornerShape(20.dp),
-                    color = if (on) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                    modifier = Modifier.weight(1f).heightIn(min = 44.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(
-                            t.label,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (on) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
+        val name = @Composable { modifier: Modifier ->
+            Column(modifier) {
+                Text(spec.style.name, style = MaterialTheme.typography.headlineMedium, color = Ink)
+                Meta(spec.style.category.label)
             }
         }
-        // One short strip. If a tab has more than fits, it scrolls here instead of covering the wallpaper.
-        Column(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.heightIn(max = 176.dp).verticalScroll(rememberScrollState()).padding(horizontal = 6.dp),
-        ) {
-            when (tab) {
-                EditTab.DESIGN -> {
-                    val designs = remember(spec.style.category) { Styles.designsOf(spec.style.category) }
-                    SectionLabel("Design  /  ${spec.style.category.label}")
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
-                        items(designs, key = { it.id }) { st ->
-                            FilterChip(
-                                selected = st.id == spec.styleId,
-                                onClick = { onStyle(st.id) },
-                                label = { Text(st.name) },
-                                shape = RoundedCornerShape(20.dp),
-                            )
-                        }
-                    }
-                    // Arrangement only changes styles that lay things out across the page: Doodle and Lab, and the Christmas styles.
-                    val arrangements = spec.style.arrangements
-                    if (arrangements != null) {
-                        SectionLabel("Arrangement")
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
-                            items(arrangements, key = { it.id }) { l ->
-                                val selected = spec.layoutId == l.id
-                                FilterChip(
-                                    selected = selected,
-                                    onClick = { onLayout(l.id) },
-                                    label = { Text(spec.style.arrangementLabel(l)) },
-                                    leadingIcon = if (l == DoodleLayout.AUTO) {
-                                        { Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize)) }
-                                    } else {
-                                        { LayoutGlyph(l, if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant) }
-                                    },
-                                    shape = RoundedCornerShape(20.dp),
-                                )
-                            }
-                        }
-                    }
-                }
-                EditTab.COLOR -> {
-                    SectionLabel("Palette")
-                    if (spec.style.usesPalette) {
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 2.dp)) {
-                            item(key = "auto") { PaletteSwatch(null, selected = spec.paletteId == "auto") { onPalette("auto") } }
-                            items(Palettes.choicesFor(spec.style), key = { it.id }) { p -> PaletteSwatch(p, selected = spec.paletteId == p.id) { onPalette(p.id) } }
-                        }
-                    } else {
-                        Text("This design has its own fixed colours.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    // Widget-safe moves the picture below the launcher clock and weather; some styles are already built that way.
-                    val built = spec.style.widgetSafe
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            SectionLabel("Widget-safe")
-                            Text(
-                                if (built) "Already keeps its focus clear of the widgets." else "Keeps the picture below your clock and weather.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Switch(checked = built || spec.safe, onCheckedChange = onSafe, enabled = !built)
-                    }
-                    SectionLabel("Make room for Purrcast")
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        Zones.NAMES.forEachIndexed { k, label ->
-                            SegmentedButton(selected = spec.zone == k, onClick = { onZone(k) }, shape = SegmentedButtonDefaults.itemShape(k, Zones.COUNT)) { Text(label) }
-                        }
-                    }
-                }
-                EditTab.TUNE -> {
-                    TuneRow(
-                        label = "Detail",
-                        valueText = if (spec.style.usesDetail) "%.1f\u00d7".format(detail) else "Fixed",
-                        value = detail, range = 0.4f..1.8f, enabled = spec.style.usesDetail,
-                        onChange = onDetail, onDone = onDetailDone,
-                        presets = listOf("Minimal" to 0.6f, "Normal" to 1f, "Rich" to 1.4f, "Dense" to 1.8f), onPreset = onDetailPreset,
-                    )
-                    TuneRow(
-                        label = "Black",
-                        valueText = if (black < 0.03f) "Off" else "${(black * 100).roundToInt()}%",
-                        value = black, range = 0f..1f, enabled = true,
-                        onChange = onBlack, onDone = onBlackDone,
-                        presets = listOf("Off" to 0f, "Soft" to 0.25f, "Deep" to 0.5f, "Pure" to 0.85f), onPreset = onBlackPreset,
-                    )
-                }
-                EditTab.WORDS -> {
-                    OutlinedTextField(
-                        value = words,
-                        onValueChange = onWords,
-                        singleLine = true,
-                        placeholder = { Text("Type something, then press Done") },
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { onWordsDone() }),
-                        trailingIcon = { IconButton(onClick = onWordsDone) { Icon(Icons.Rounded.CheckCircle, contentDescription = "Use these words") } },
-                        shape = RoundedCornerShape(20.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        SegmentedButton(selected = !spec.white, onClick = { onWhite(false) }, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text("Red") }
-                        SegmentedButton(selected = spec.white, onClick = { onWhite(true) }, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text("White") }
-                    }
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        listOf("Left", "Center", "Right").forEachIndexed { k, label ->
-                            SegmentedButton(selected = spec.align == k, onClick = { onAlign(k) }, shape = SegmentedButtonDefaults.itemShape(k, 3)) { Text(label) }
-                        }
-                    }
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        listOf("Top", "Middle", "Bottom").forEachIndexed { k, label ->
-                            SegmentedButton(selected = spec.vpos == k, onClick = { onVpos(k) }, shape = SegmentedButtonDefaults.itemShape(k, 3)) { Text(label) }
-                        }
-                    }
-                }
-                EditTab.SAVE -> {
-                    SectionLabel("Save resolution")
-                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                        Resolution.entries.forEachIndexed { index, res ->
-                            SegmentedButton(
-                                selected = resolution == res,
-                                onClick = { onResolution(res) },
-                                shape = SegmentedButtonDefaults.itemShape(index, Resolution.entries.size),
-                            ) { Text(res.label) }
-                        }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilledTonalButton(onClick = onShare, shape = RoundedCornerShape(20.dp), modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                            Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("Share")
-                        }
-                        FilledTonalButton(onClick = onMore, shape = RoundedCornerShape(20.dp), modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                            Icon(Icons.Rounded.GridView, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("More like this")
-                        }
-                    }
-                }
+        val share = if (off != null) "$off%" else "…"
+        val explain = Modifier.tap(RoundedCornerShape(8.dp), "What pixels off means", pressed = 0.98f, onClick = onExplain)
+        // Very large text gets the full width for the name instead of breaking it in the middle.
+        if (LocalDensity.current.fontScale > 1.4f) Column(explain.fillMaxWidth()) {
+            name(Modifier)
+            Text("$share pixels off", style = MaterialTheme.typography.titleMedium, color = Teal)
+        } else Row(explain, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            name(Modifier.weight(1f))
+            Column(horizontalAlignment = Alignment.End) {
+                Text(share, style = MaterialTheme.typography.headlineMedium, color = Teal)
+                Meta("pixels off")
             }
+        }
+        Box(
+            Modifier.padding(top = 14.dp, bottom = 16.dp).fillMaxWidth().height(6.dp).drawBehind {
+                val r = CornerRadius(size.height / 2)
+                drawRoundRect(Color(0xFF26262C), cornerRadius = r)
+                if (bar > 0f) drawRoundRect(Teal, size = Size(size.width * bar, size.height), cornerRadius = r)
+            },
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Tool(Ic.shuffle, "Shuffle", onShuffle)
+            Tool(Ic.tune, "Customize", onCustomize)
+            Tool(Ic.save, "Save to phone", onSave, !busy)
+            MainButton("Apply", onApply, Modifier.weight(1f), enabled = !busy)
         }
     }
 }
 
-/** A slider on one line (name, slider, value) with its quick presets under it. */
 @Composable
-private fun TuneRow(
-    label: String,
-    valueText: String,
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    enabled: Boolean,
-    onChange: (Float) -> Unit,
-    onDone: () -> Unit,
-    presets: List<Pair<String, Float>>,
-    onPreset: (Float) -> Unit,
-) {
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionLabel(label, Modifier.width(54.dp))
-            Slider(value = value, onValueChange = onChange, onValueChangeFinished = onDone, valueRange = range, enabled = enabled, modifier = Modifier.weight(1f))
-            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.width(60.dp)) {
-                Text(
-                    valueText,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    modifier = Modifier.padding(vertical = 4.dp).fillMaxWidth(),
-                )
-            }
-        }
-        if (enabled) PresetRow(presets, value, onPreset)
+private fun Tool(icon: ImageVector, label: String, onClick: () -> Unit, enabled: Boolean = true) {
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(52.dp).tap(ButtonShape, enabled = enabled, onClick = onClick).background(Raised)) {
+        Icon(icon, contentDescription = label, tint = if (enabled) Ink else Muted, modifier = Modifier.size(24.dp))
     }
 }
 
 /**
- * A stand-in for the launcher, drawn over the preview: the lock-screen clock when the controls are
- * hidden, and a clock widget with a row of app icons and a dock otherwise.
+ * What will sit on top of the wallpaper: the clock, and Purrcast's card when there is room made for it. [bare] is after a tap
+ * on the picture, when our own buttons are gone and the rest of the phone's screen is filled in.
  */
 @Composable
-private fun ClockOverlay(lockScreen: Boolean) {
-    val soft = Color.White.copy(alpha = 0.9f)
-    Box(Modifier.fillMaxSize().statusBarsPadding()) {
+private fun BoxScope.Stage(preview: Preview, spec: WallpaperSpec, bare: Boolean) {
+    if (preview == Preview.NOTHING) return
+    val context = LocalContext.current
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) {
+            delay(60_000L - System.currentTimeMillis() % 60_000L)
+            value = System.currentTimeMillis()
+        }
+    }
+    val time = remember(now) { SimpleDateFormat(if (DateFormat.is24HourFormat(context)) "H:mm" else "h:mm", Locale.getDefault()).format(Date(now)) }
+    val day = remember(now) { SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date(now)) }
+    Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding().padding(top = 60.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(time, style = MaterialTheme.typography.displayLarge, color = Ink, maxLines = 1, softWrap = false)
+        Text(day, style = MaterialTheme.typography.titleMedium, color = Ink, textAlign = TextAlign.Center)
+        if (spec.zone > 0) PurrcastCard(context, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
+    }
+    if (preview == Preview.HOME) {
         Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = if (lockScreen) 96.dp else 84.dp),
+            verticalArrangement = Arrangement.spacedBy(26.dp),
+            modifier = Modifier.align(Alignment.Center).fillMaxWidth().padding(top = 190.dp, start = 28.dp, end = 28.dp),
         ) {
-            Text("Mon, 10 Nov", style = MaterialTheme.typography.titleMedium, color = soft)
-            Text(
-                "9:41",
-                style = MaterialTheme.typography.displayLarge.copy(fontSize = if (lockScreen) 88.sp else 64.sp, fontWeight = FontWeight.Medium),
-                color = Color.White,
-            )
+            repeat(2) { Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) { repeat(4) { Box(Modifier.size(54.dp).background(Color(0x38FFFFFF), CircleShape)) } } }
         }
-        if (lockScreen) {
-            // two notification placeholders and the two round shortcuts, so the wallpaper is judged where it will be seen
-            Column(
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 150.dp),
-            ) {
-                repeat(2) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.14f), RoundedCornerShape(24.dp)).padding(14.dp),
-                    ) {
-                        Box(Modifier.size(30.dp).background(Color.White.copy(alpha = 0.3f), CircleShape))
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Box(Modifier.width(120.dp).height(9.dp).background(Color.White.copy(alpha = 0.55f), RoundedCornerShape(5.dp)))
-                            Box(Modifier.width(190.dp).height(8.dp).background(Color.White.copy(alpha = 0.28f), RoundedCornerShape(5.dp)))
-                        }
-                    }
-                }
-            }
-            Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 34.dp, end = 34.dp, bottom = 70.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                repeat(2) { Box(Modifier.size(52.dp).background(Color.White.copy(alpha = 0.18f), CircleShape)) }
-            }
-        }
-        if (!lockScreen) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(26.dp),
-                modifier = Modifier.align(Alignment.Center).fillMaxWidth().padding(top = 150.dp, start = 28.dp, end = 28.dp),
-            ) {
-                repeat(2) {
-                    Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                        repeat(4) { Box(Modifier.size(54.dp).background(Color.White.copy(alpha = 0.22f), CircleShape)) }
+    } else if (bare) {
+        // two notifications and the two round shortcuts of a lock screen
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 150.dp)) {
+            repeat(2) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().background(Color(0x24FFFFFF), TileShape).padding(14.dp)) {
+                    Box(Modifier.size(30.dp).background(Color(0x4DFFFFFF), CircleShape))
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.width(120.dp).height(9.dp).background(Color(0x8CFFFFFF), CircleShape))
+                        Box(Modifier.width(190.dp).height(8.dp).background(Color(0x47FFFFFF), CircleShape))
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun BlackMeter(share: Float?, onClick: () -> Unit) {
-    val progress by animateFloatAsState(share ?: 0f, tween(1000, easing = FastOutSlowInEasing), label = "black")
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier.size(52.dp).clip(CircleShape).clickable(onClick = onClick),
-    ) {
-        if (share == null) {
-            CircularProgressIndicator(modifier = Modifier.size(40.dp), strokeWidth = 3.dp, strokeCap = StrokeCap.Round)
-        } else {
-            CircularProgressIndicator(
-                progress = { progress },
-                modifier = Modifier.size(40.dp),
-                strokeWidth = 4.dp,
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                strokeCap = StrokeCap.Round,
-            )
-            Text(
-                "${(progress * 100).roundToInt()}",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
-            )
+        Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 34.dp, end = 34.dp, bottom = 70.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            repeat(2) { Box(Modifier.size(52.dp).background(Color(0x2EFFFFFF), CircleShape)) }
         }
     }
 }
 
+/** A stand-in for Purrcast's weather widget, where the real one would be. */
 @Composable
-private fun TopControls(spec: WallpaperSpec, favorite: Boolean, clock: Boolean, onClock: () -> Unit, onBack: () -> Unit, onFavorite: () -> Unit) {
-    val glass = IconButtonDefaults.filledTonalIconButtonColors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-    )
-    val heart = remember { Animatable(1f) }
-    var firstRun by remember { mutableStateOf(true) }
-    LaunchedEffect(favorite) {
-        if (firstRun) {
-            firstRun = false
-        } else {
-            heart.snapTo(0.5f)
-            heart.animateTo(1f, spring(dampingRatio = 0.35f, stiffness = 500f))
-        }
+private fun PurrcastCard(context: Context, modifier: Modifier = Modifier) {
+    val cat by produceState<Bitmap?>(null) {
+        value = withContext(Dispatchers.IO) { runCatching { context.assets.open("reactions/rx_sunny_n.png").use { android.graphics.BitmapFactory.decodeStream(it) } }.getOrNull() }
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
+        modifier = modifier.widthIn(max = 480.dp).fillMaxWidth().enterPage("purrcast").heightIn(min = 96.dp).background(Color(0xFF114DA8), CardShape).padding(horizontal = 20.dp, vertical = 8.dp),
     ) {
-        FilledTonalIconButton(onClick = onBack, colors = glass, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+        Column(Modifier.weight(1f)) {
+            Text("31°", style = MaterialTheme.typography.displaySmall, color = Ink)
+            Text("Your weather", style = MaterialTheme.typography.bodyMedium, color = Ink)
         }
-        Surface(
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f)),
-            modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.padding(start = 6.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
-            ) {
-                ShapeIcon(spec.style.category, active = false, size = 36.dp, spin = false)
-                Column {
-                    Text(spec.style.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                    Text(
-                        "${spec.style.category.label} · ${spec.palette.name}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
-        FilledTonalIconButton(onClick = onClock, colors = glass, modifier = Modifier.padding(end = 8.dp).size(48.dp)) {
-            Icon(
-                Icons.Rounded.Schedule,
-                contentDescription = if (clock) "Hide clock preview" else "Preview with clock and icons",
-                tint = if (clock) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            )
-        }
-        FilledTonalIconButton(onClick = onFavorite, colors = glass, modifier = Modifier.size(48.dp)) {
-            Icon(
-                if (favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                contentDescription = if (favorite) "Remove from favorites" else "Add to favorites",
-                tint = if (favorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.graphicsLayer {
-                    scaleX = heart.value
-                    scaleY = heart.value
-                },
-            )
-        }
-    }
-}
-
-/** Dot diagram of an arrangement, used on the picker chips. */
-@Composable
-private fun LayoutGlyph(layout: DoodleLayout, color: Color) {
-    val dots = remember(layout) { layoutDots(layout) }
-    Canvas(Modifier.size(FilterChipDefaults.IconSize)) {
-        val r = size.minDimension * 0.075f
-        dots.forEach { (dx, dy) ->
-            drawCircle(color, radius = r, center = Offset(dx * size.width, dy * size.height))
-        }
-    }
-}
-
-/** Dot positions in 0..1 space for each arrangement's chip glyph. */
-private fun layoutDots(layout: DoodleLayout): List<Pair<Float, Float>> = when (layout) {
-    DoodleLayout.GRID -> listOf(0.25f, 0.5f, 0.75f).flatMap { y -> listOf(0.25f, 0.5f, 0.75f).map { it to y } }
-    DoodleLayout.RINGS -> buildList {
-        add(0.5f to 0.5f)
-        repeat(8) { add((0.5f + 0.33f * kotlin.math.cos(it * 0.785f)) to (0.5f + 0.33f * kotlin.math.sin(it * 0.785f))) }
-    }
-    DoodleLayout.SPIRAL -> (0..9).map {
-        val a = it * 0.9f
-        val rr = 0.045f * it
-        (0.5f + rr * kotlin.math.cos(a)) to (0.5f + rr * kotlin.math.sin(a))
-    }
-    DoodleLayout.WAVE -> (0..4).flatMap { c ->
-        val x = 0.16f + c * 0.17f
-        listOf(0.3f, 0.65f).map { base -> x to (base + 0.12f * kotlin.math.sin(c * 1.4f)) }
-    }
-    DoodleLayout.MOSAIC -> listOf(0.3f to 0.3f, 0.72f to 0.22f, 0.76f to 0.52f, 0.26f to 0.68f, 0.56f to 0.74f, 0.84f to 0.8f)
-    DoodleLayout.BURST -> buildList {
-        add(0.5f to 0.5f)
-        repeat(6) {
-            val a = it * 1.047f
-            add((0.5f + 0.2f * kotlin.math.cos(a)) to (0.5f + 0.2f * kotlin.math.sin(a)))
-            add((0.5f + 0.4f * kotlin.math.cos(a)) to (0.5f + 0.4f * kotlin.math.sin(a)))
-        }
-    }
-    DoodleLayout.DIAGONAL -> (0..3).flatMap { k -> (0..2).map { i -> (0.18f + i * 0.28f + k * 0.07f).coerceAtMost(0.92f) to (0.8f - i * 0.28f + k * 0.03f) } }
-    DoodleLayout.FRAME -> buildList {
-        for (i in 0..3) {
-            add((0.16f + i * 0.23f) to 0.16f); add((0.16f + i * 0.23f) to 0.84f)
-            add(0.16f to (0.16f + i * 0.23f)); add(0.84f to (0.16f + i * 0.23f))
-        }
-    }
-    DoodleLayout.SHAPE -> listOf(
-        0.32f to 0.3f, 0.5f to 0.24f, 0.68f to 0.3f, 0.26f to 0.45f, 0.5f to 0.45f, 0.74f to 0.45f,
-        0.36f to 0.62f, 0.5f to 0.68f, 0.64f to 0.62f, 0.5f to 0.82f,
-    )
-    else -> listOf(0.22f to 0.3f, 0.52f to 0.2f, 0.78f to 0.38f, 0.3f to 0.62f, 0.62f to 0.56f, 0.8f to 0.78f, 0.42f to 0.84f)
-}
-
-@Composable
-private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    MonoLabel(text, modifier = modifier)
-}
-
-@Composable
-private fun PaletteSwatch(palette: Palette?, selected: Boolean, onClick: () -> Unit) {
-    val ringWidth by animateDpAsState(if (selected) 3.dp else 0.dp, Motion.bouncy(), label = "ring")
-    val corner by animateDpAsState(if (selected) 14.dp else 22.dp, Motion.bouncy(), label = "corner")
-    val shape = RoundedCornerShape(corner)
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(44.dp)
-            .border(ringWidth, MaterialTheme.colorScheme.primary, shape)
-            .padding(5.dp)
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .clickable(onClick = onClick),
-    ) {
-        if (palette == null) {
-            Icon(Icons.Rounded.AutoAwesome, contentDescription = "Auto palette", modifier = Modifier.size(18.dp))
-        } else {
-            val colors = palette.colors.map { Color(it) }
-            Canvas(Modifier.fillMaxSize()) {
-                val sweep = 360f / colors.size
-                colors.forEachIndexed { i, c ->
-                    drawArc(
-                        c, startAngle = -90f + i * sweep, sweepAngle = sweep, useCenter = true,
-                        topLeft = Offset(-size.width * 0.25f, -size.height * 0.25f),
-                        size = Size(size.width * 1.5f, size.height * 1.5f),
-                    )
-                }
-            }
-        }
-        AnimatedVisibility(
-            visible = selected && palette != null,
-            enter = scaleIn(Motion.bouncy()) + fadeIn(),
-            exit = scaleOut() + fadeOut(),
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier.size(20.dp).background(Color.Black.copy(alpha = 0.55f), CircleShape),
-            ) {
-                Icon(Icons.Rounded.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
-            }
-        }
+        if (cat != null) Picture(cat, null, Modifier.size(72.dp))
     }
 }

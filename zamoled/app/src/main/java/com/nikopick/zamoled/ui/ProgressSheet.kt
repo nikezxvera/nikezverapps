@@ -15,26 +15,33 @@ import android.provider.MediaStore
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -67,82 +74,56 @@ fun ProgressBlock() {
         }
     }
 
-    LeafCard(Modifier.fillMaxWidth().clickable { showSave = true }, shape = LeafSm) {
-        Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
-            Text("Save my progress", style = MaterialTheme.typography.titleMedium)
-            Text("A short code for your streak. Keep it in notes, a screenshot or your calendar.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-    Spacer(Modifier.height(12.dp))
-    LeafCard(Modifier.fillMaxWidth().clickable { showRestore = true }, shape = LeafSm) {
-        Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
-            Text("Restore progress", style = MaterialTheme.typography.titleMedium)
-            Text("Paste a code or open a backup file. Nothing ever goes down.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+    Column {
+        LinkCard("Save my progress", "A short code for your streak. Keep it in notes, a screenshot or your calendar.", "Save") { showSave = true }
+        LinkCard("Restore progress", "Paste a code or open a backup file. Nothing ever goes down.", "Restore") { showRestore = true }
     }
 
-    if (showSave) {
-        val code = remember { ProgressStore.code(context) }
-        AlertDialog(
-            onDismissRequest = { showSave = false },
-            confirmButton = { TextButton(onClick = { showSave = false }) { Text("Close") } },
-            title = { Text("Keep your streak safe") },
-            text = {
-                Column {
-                    Text(code, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium)
-                    Spacer(Modifier.height(10.dp))
-                    val items = listOf(
-                        "Share to notes or chat" to { share(context, "Zamoled progress code:\n$code") },
-                        "Save a screenshot card" to { saveCard(context, code) },
-                        "Add to calendar" to { addCalendar(context, code) },
-                        "Save as a text file" to { pendingBody = "Zamoled progress code\n$code\n"; runCatching { saveTxt.launch("zamoled-progress-$today.txt") } },
-                        "Full backup file (favorites and settings)" to { pendingBody = ProgressStore.backupJson(context); runCatching { saveJson.launch("zamoled-backup-$today.json") } },
-                        "Copy" to { copy(context, code) },
-                    )
-                    items.forEach { (label, act) ->
-                        TextButton(onClick = { showSave = false; runCatching(act).onFailure { toast(context, "No app found for that. Try Copy.") } }, modifier = Modifier.fillMaxWidth()) {
-                            Text(label, modifier = Modifier.fillMaxWidth())
-                        }
-                    }
-                }
-            },
+    if (showSave) Sheet("Keep your streak safe", { showSave = false }) { close ->
+        val code by produceState("") { value = withContext(Dispatchers.IO) { ProgressStore.code(context) } }
+        Text(code.ifEmpty { "Making your code…" }, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyLarge, color = Ink, modifier = Modifier.fillMaxWidth().background(Well, ButtonShape).padding(16.dp))
+        val items = listOf(
+            "Share to notes or chat" to { share(context, "Zamoled progress code:\n$code") },
+            "Save a screenshot card" to { saveCard(context, code) },
+            "Add to calendar" to { addCalendar(context, code) },
+            "Save as a text file" to { pendingBody = "Zamoled progress code\n$code\n"; saveTxt.launch("zamoled-progress-$today.txt") },
+            "Full backup file (favorites and settings)" to { pendingBody = ProgressStore.backupJson(context); saveJson.launch("zamoled-backup-$today.json") },
+            "Copy" to { copy(context, code) },
         )
+        Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items.forEach { (label, act) ->
+                QuietButton(label, { close(); runCatching(act).onFailure { toast(context, "No app found for that. Try Copy.") } }, Modifier.fillMaxWidth(), enabled = code.isNotEmpty(), height = 52.dp)
+            }
+        }
     }
 
-    if (showRestore) {
+    if (showRestore) Sheet("Restore progress", { showRestore = false }) { close ->
         var text by remember { mutableStateOf(clipboardCode(context)) }
         var error by remember { mutableStateOf<String?>(null) }
-        AlertDialog(
-            onDismissRequest = { showRestore = false },
-            title = { Text("Restore progress") },
-            text = {
-                Column {
-                    OutlinedTextField(
-                        value = text, onValueChange = { text = it; error = null }, minLines = 3, isError = error != null,
-                        placeholder = { Text("ZAM1-XXXX-XXXX-...", fontFamily = FontFamily.Monospace) },
-                        supportingText = { error?.let { Text(it) } },
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Checkbox(checked = withSettings, onCheckedChange = { withSettings = it })
-                        Text("Also restore my settings (backup files only)", style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    runCatching { ProgressStore.restoreFromText(context, text) }
-                        .onSuccess { showRestore = false; toast(context, it) }
-                        .onFailure { error = it.message }
-                }) { Text("Restore") }
-            },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = { showRestore = false; runCatching { openFile.launch(arrayOf("*/*")) } }) { Text("Open file") }
-                    TextButton(onClick = { showRestore = false }) { Text("Cancel") }
-                }
-            },
-        )
+        Text("Your progress code", style = MaterialTheme.typography.bodyMedium, color = Muted, modifier = Modifier.padding(bottom = 6.dp))
+        Field(text, { text = it; error = null }, hint = "ZAM1-XXXX-XXXX-…", label = "Your progress code")
+        error?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Ink, modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
+        SwitchRow("Also restore my settings", "Backup files only", withSettings, { withSettings = it }, Modifier.padding(top = 6.dp))
+        MainButton("Restore", {
+            runCatching { ProgressStore.restoreFromText(context, text) }
+                .onSuccess { close(); toast(context, it) }
+                .onFailure { error = it.message ?: "That code does not look right. Check it and try again." }
+        }, Modifier.fillMaxWidth().padding(top = 10.dp), enabled = text.isNotBlank(), height = 56.dp)
+        QuietButton("Open a backup file", { close(); runCatching { openFile.launch(arrayOf("*/*")) }.onFailure { toast(context, "No file app found on this phone.") } }, Modifier.fillMaxWidth().padding(top = 8.dp), height = 52.dp)
+    }
+}
+
+/** A sheet over the whole app, also when it is opened from inside a scrolling list. */
+@Composable
+private fun Sheet(title: String, onDismiss: () -> Unit, content: @Composable (close: () -> Unit) -> Unit) {
+    Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        // the sheet has its own dim background and its own movement
+        (LocalView.current.parent as? DialogWindowProvider)?.window?.apply { setDimAmount(0f); setWindowAnimations(0) }
+        Box(Modifier.fillMaxSize()) {
+            PageSheet(title, onDismiss) { close ->
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 20.dp + bottomInset()).imePadding()) { content(close) }
+            }
+        }
     }
 }
 

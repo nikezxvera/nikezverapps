@@ -47,7 +47,10 @@ private fun pool(threads: Int, priority: Int, name: String) = Executors.newFixed
 }.asCoroutineDispatcher()
 
 object ThumbCache {
-    const val SMALL = 360
+    /** The picture on a card in the Customize sheet. */
+    const val MINI = 320
+    /** A card two to a row, and the first picture shown when it grows to the whole screen. */
+    const val SMALL = 480
     const val LARGE = 720
     private const val DISK_LIMIT = 160L * 1024 * 1024
 
@@ -80,13 +83,17 @@ object ThumbCache {
         }.start()
     }
 
+    private val names = ConcurrentHashMap<String, String>()
+
     private fun diskFile(key: String): File? {
         val d = dir ?: return null
-        val hash = MessageDigest.getInstance("MD5").digest("${BuildConfig.VERSION_CODE}|$key".toByteArray()).joinToString("") { "%02x".format(it) }
-        return File(d, "$hash.webp")
+        val name = names.getOrPut(key) {
+            MessageDigest.getInstance("MD5").digest("${BuildConfig.VERSION_CODE}|$key".toByteArray()).joinToString("") { "%02x".format(it) }
+        }
+        return File(d, "$name.webp")
     }
 
-    private val cache = object : LruCache<String, Bitmap>(64 * 1024) {
+    private val cache = object : LruCache<String, Bitmap>(96 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount / 1024
     }
 
@@ -95,32 +102,37 @@ object ThumbCache {
     fun peek(spec: WallpaperSpec, width: Int): Bitmap? = cache.get(key(spec, width))
 
     /** Best already-rendered version of a spec, used as an instant placeholder. */
-    fun peekBest(spec: WallpaperSpec): Bitmap? = peek(spec, LARGE) ?: peek(spec, SMALL)
+    fun peekBest(spec: WallpaperSpec): Bitmap? = peek(spec, LARGE) ?: peek(spec, SMALL) ?: peek(spec, MINI)
 
     suspend fun load(spec: WallpaperSpec, width: Int): Bitmap {
         val k = key(spec, width)
         cache.get(k)?.let { return it }
-        val file = diskFile(k)
-        if (file != null && file.exists()) {
-            val stored = withContext(thumbPool) { runCatching { BitmapFactory.decodeFile(file.path) }.getOrNull() }
-            if (stored != null) {
+        // The name, the look on disk and the time stamp all touch the disk or the processor, so none of it is on the main thread.
+        val stored = withContext(thumbPool) {
+            val file = diskFile(k)
+            if (file == null || !file.exists()) null else {
                 file.setLastModified(System.currentTimeMillis())
-                cache.put(k, stored)
-                return stored
+                runCatching { BitmapFactory.decodeFile(file.path) }.getOrNull()?.also { it.prepareToDraw() }
             }
         }
-        // Not drawn before. If the card is gone by the end of this pause, nothing is drawn at all.
-        delay(RENDER_DELAY_MS)
-        return render(spec, width, k, file, thumbPool)
+        if (stored != null) {
+            cache.put(k, stored)
+            return stored
+        }
+        // Not drawn before. While the feed is moving, a card that is gone by the end of this pause is not drawn at all.
+        if (scrolling) delay(RENDER_DELAY_MS)
+        return render(spec, width, k, thumbPool)
     }
 
-    private suspend fun render(spec: WallpaperSpec, width: Int, k: String, file: File?, on: CoroutineDispatcher): Bitmap =
+    private suspend fun render(spec: WallpaperSpec, width: Int, k: String, on: CoroutineDispatcher): Bitmap =
         withContext(on) {
             cache.get(k)?.let { return@withContext it }
             rendering += k
             try {
                 Renderer.render(spec, width, (width / Screen.aspect).roundToInt()).also { bmp ->
+                    bmp.prepareToDraw()
                     cache.put(k, bmp)
+                    val file = diskFile(k)
                     if (file != null) diskPool.execute {
                         runCatching {
                             file.outputStream().use {
@@ -141,10 +153,9 @@ object ThumbCache {
             while (scrolling) delay(250)
             val k = key(spec, width)
             if (cache.get(k) != null || k in rendering) continue
-            val file = diskFile(k)
-            if (file != null && file.exists()) continue
+            if (withContext(prefetchPool) { diskFile(k)?.exists() == true }) continue
             currentCoroutineContext().ensureActive()
-            render(spec, width, k, file, prefetchPool)
+            render(spec, width, k, prefetchPool)
         }
     }
 

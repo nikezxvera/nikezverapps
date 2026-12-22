@@ -3,11 +3,9 @@ package com.nikopick.zamoled.data
 import android.content.Context
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 
 /** What one of the three apps reports about itself for the shared Cat Club, e.g. "12" and "cats caught". */
 data class CatStat(val value: Int, val label: String)
@@ -22,7 +20,13 @@ object HeroSwitch {
 
     fun set(context: Context, value: Boolean) {
         context.getSharedPreferences("zamoled", Context.MODE_PRIVATE).edit().putBoolean("hero_on", value).apply()
-        refresh(context)
+        val app = context.applicationContext
+        AppScope.io.launch { refresh(app) }
+    }
+
+    /** What was true on the last visit, so the first feed is right before the other two apps have answered. */
+    fun recall(context: Context) {
+        com.nikopick.zamoled.gen.HeroPack.unlocked = on(context) && context.getSharedPreferences("zamoled", Context.MODE_PRIVATE).getBoolean("hero_open", false)
     }
 
     fun active(context: Context): Boolean {
@@ -32,7 +36,9 @@ object HeroSwitch {
 
     /** Updates the Hero Club style from the switch, the installed apps and Purrcast's mood. */
     fun refresh(context: Context) {
-        com.nikopick.zamoled.gen.HeroPack.unlocked = active(context)
+        val open = active(context)
+        com.nikopick.zamoled.gen.HeroPack.unlocked = open
+        context.getSharedPreferences("zamoled", Context.MODE_PRIVATE).edit().putBoolean("hero_open", open).apply()
         com.nikopick.zamoled.gen.HeroPack.lead = Trio.mood(context)?.takeIf { it in com.nikopick.zamoled.gen.HeroPack.ALL } ?: "smile"
     }
 }
@@ -41,8 +47,10 @@ object Trio {
     const val PURRCAST = "app.skypix.weather"
     const val MAPS = "app.mapsandcats"
 
-    private const val RELEASES = "https://api.github.com/repos/VK-VfX/nikezverapps/releases?per_page=30"
-    private const val PURRCAST_UPDATE = "https://raw.githubusercontent.com/VK-VfX/nikezverapps/main/purrcast/dist/update.json"
+    private const val PURRCAST_UPDATE = "https://raw.githubusercontent.com/%s/nikezverapps/main/purrcast/dist/update.json"
+
+    /** The file Purrcast's own updater downloads; it never changes address. */
+    const val PURRCAST_APK = "https://raw.githubusercontent.com/nikezxvera/nikezverapps/main/purrcast/dist/skypix.apk"
 
     /** True when Purrcast and Maps and Cats are both installed next to Zamoled. */
     fun allInstalled(context: Context): Boolean = installedVersion(context, PURRCAST) != null && installedVersion(context, MAPS) != null
@@ -85,32 +93,14 @@ object Trio {
     /** Newest published version of each app, keyed "purrcast", "zamoled", "mapsandcats". Empty when offline. */
     suspend fun latestVersions(): Map<String, String> = withContext(Dispatchers.IO) {
         val out = HashMap<String, String>()
-        runCatching {
-            val all = JSONArray(get(RELEASES))
-            for (i in 0 until all.length()) {
-                val r = all.getJSONObject(i)
-                if (r.optBoolean("draft") || r.optBoolean("prerelease")) continue
-                val tag = r.optString("tag_name")
-                for (app in listOf("zamoled", "mapsandcats")) {
-                    if (tag.startsWith("$app-v") && app !in out) out[app] = tag.removePrefix("$app-v")
-                }
-            }
+        for (app in listOf("zamoled", "mapsandcats")) {
+            runCatching { Releases.newest("$app-v")?.let { out[app] = it.getString("tag_name").removePrefix("$app-v") } }
         }
-        runCatching { out["purrcast"] = JSONObject(get(PURRCAST_UPDATE)).getString("versionName") }
+        for (owner in Releases.OWNERS) {
+            if ("purrcast" in out) break
+            runCatching { out["purrcast"] = JSONObject(Releases.get(PURRCAST_UPDATE.format(owner))).getString("versionName") }
+        }
         out
-    }
-
-    private fun get(url: String): String {
-        val conn = URL(url).openConnection() as HttpURLConnection
-        try {
-            conn.connectTimeout = 8000
-            conn.readTimeout = 8000
-            conn.setRequestProperty("Accept", "application/vnd.github+json")
-            check(conn.responseCode == 200) { "HTTP ${conn.responseCode}" }
-            return conn.inputStream.bufferedReader().use { it.readText() }
-        } finally {
-            conn.disconnect()
-        }
     }
 
     fun isNewer(candidate: String, current: String): Boolean = Updates.isNewer(candidate, current)

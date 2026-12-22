@@ -19,7 +19,10 @@ class AutoWallpaperWorker(context: Context, params: WorkerParameters) : Coroutin
         val context = applicationContext
         val prefs = context.getSharedPreferences("zamoled", Context.MODE_PRIVATE)
         if (!prefs.getBoolean(Prefs.AUTO_ON, false)) return Result.success()
+        // Everything a style can need is loaded before one is picked, or a photo or hero style would come out empty.
         com.nikopick.zamoled.gen.PhotoPack.init(context.assets)
+        com.nikopick.zamoled.gen.HeroPack.init(context.assets)
+        HeroSwitch.refresh(context)
         val source = prefs.getString(Prefs.AUTO_SOURCE, AUTO_SOURCE_ALL) ?: AUTO_SOURCE_ALL
         val target = WallpaperTarget.entries.getOrElse(prefs.getInt(Prefs.AUTO_TARGET, WallpaperTarget.BOTH.ordinal)) { WallpaperTarget.BOTH }
         val spec = AutoWallpaper.pick(source, prefs.getStringSet("favorites", emptySet()).orEmpty()) ?: return Result.success()
@@ -27,13 +30,24 @@ class AutoWallpaperWorker(context: Context, params: WorkerParameters) : Coroutin
         com.nikopick.zamoled.gen.CodeSource.init(context.assets)
         return try {
             val bitmap = Renderer.render(spec, Screen.width, Screen.height)
-            val ok = WallpaperActions.setWallpaper(context, bitmap, target)
-            bitmap.recycle()
-            if (ok) Result.success() else Result.retry()
+            if (WallpaperActions.setWallpaper(context, bitmap, target)) {
+                Prefs.addToHistory(context, spec)
+                Result.success()
+            } else {
+                again()
+            }
         } catch (e: Throwable) {
             // Out of memory or a drawing failure: try again later rather than crash the worker.
-            Result.retry()
+            Diag.log("daily", "failed: $e")
+            again()
         }
+    }
+
+    /** Three tries, then wait for tomorrow instead of trying all day. */
+    private fun again(): Result = if (runAttemptCount >= MAX_TRIES - 1) Result.success() else Result.retry()
+
+    private companion object {
+        const val MAX_TRIES = 3
     }
 }
 

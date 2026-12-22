@@ -75,9 +75,10 @@ object Diag {
         return b.toString()
     }
 
-    fun share(context: Context) {
+    /** Hands a finished [report] to the share sheet. */
+    fun share(context: Context, report: String) {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-            .putExtra(Intent.EXTRA_SUBJECT, "Zamoled log").putExtra(Intent.EXTRA_TEXT, report(context))
+            .putExtra(Intent.EXTRA_SUBJECT, "Zamoled log").putExtra(Intent.EXTRA_TEXT, report)
         context.startActivity(Intent.createChooser(send, "Share Zamoled log").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 

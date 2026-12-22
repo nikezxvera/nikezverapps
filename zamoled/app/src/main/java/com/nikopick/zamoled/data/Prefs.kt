@@ -52,8 +52,11 @@ class Prefs(context: Context) {
         prefs.edit().putString(SKIPPED, version).apply()
     }
 
+    private fun stored(): List<String> = prefs.getString(HISTORY, "").orEmpty().split('\n').filter { it.isNotBlank() }
+
     fun remember(spec: WallpaperSpec) {
-        history = (listOf(spec.key) + history.filter { it != spec.key }).take(MAX_HISTORY)
+        // Read again first: the daily wallpaper may have added a picture while the app was open.
+        history = withHistory(stored(), spec.key)
         prefs.edit().putString(HISTORY, history.joinToString("\n")).apply()
     }
 
@@ -81,5 +84,14 @@ class Prefs(context: Context) {
         const val AUTO_SOURCE = "auto_source"
         const val AUTO_TARGET = "auto_target"
         private const val MAX_HISTORY = 24
+
+        private fun withHistory(old: List<String>, key: String) = (listOf(key) + old.filter { it != key }).take(MAX_HISTORY)
+
+        /** Puts a wallpaper the app chose by itself in "Recently viewed", so a good one can be found again. */
+        fun addToHistory(context: Context, spec: WallpaperSpec) {
+            val p = context.getSharedPreferences("zamoled", Context.MODE_PRIVATE)
+            val old = p.getString(HISTORY, "").orEmpty().split('\n').filter { it.isNotBlank() }
+            p.edit().putString(HISTORY, withHistory(old, spec.key).joinToString("\n")).apply()
+        }
     }
 }

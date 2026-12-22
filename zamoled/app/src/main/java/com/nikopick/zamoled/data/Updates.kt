@@ -20,9 +20,6 @@ import com.nikopick.zamoled.BuildConfig
 import com.nikopick.zamoled.MainActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.concurrent.TimeUnit
 
 data class UpdateInfo(val version: String, val apkUrl: String, val pageUrl: String, val notes: String = "", val size: Long = 0L, val sha256: String = "")
@@ -35,12 +32,10 @@ sealed interface UpdateResult {
 }
 
 /**
- * Update checks: look at the latest GitHub release and say when there is a newer version. The app never
- * downloads or installs anything itself; the download opens in the browser, and Android's own installer
- * does the rest after the person taps the file.
+ * Update checks: look at the newest GitHub release and say when there is a newer version. Nothing is downloaded until the
+ * person taps Install; [ApkInstaller] then checks the file and Android asks them to confirm.
  */
 object Updates {
-    private const val RELEASES = "https://api.github.com/repos/VK-VfX/nikezverapps/releases?per_page=30"
     private const val TAG_PREFIX = "zamoled-v"
     private const val WORK = "zamoled-update-check"
     private const val CHANNEL = "updates"
@@ -51,25 +46,7 @@ object Updates {
 
     suspend fun check(): UpdateResult = withContext(Dispatchers.IO) {
         try {
-            val conn = (URL(RELEASES).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 8000
-                readTimeout = 8000
-                setRequestProperty("Accept", "application/vnd.github+json")
-            }
-            val body = try {
-                if (conn.responseCode != 200) return@withContext UpdateResult.Failed
-                conn.inputStream.bufferedReader().use { it.readText() }
-            } finally {
-                conn.disconnect()
-            }
-            // this repo holds several apps: take the newest release whose tag starts with zamoled-v
-            val all = org.json.JSONArray(body)
-            var json: JSONObject? = null
-            for (i in 0 until all.length()) {
-                val r = all.getJSONObject(i)
-                if (r.getString("tag_name").startsWith(TAG_PREFIX) && !r.optBoolean("draft") && !r.optBoolean("prerelease")) { json = r; break }
-            }
-            if (json == null) return@withContext UpdateResult.UpToDate
+            val json = Releases.newest(TAG_PREFIX) ?: return@withContext UpdateResult.UpToDate
             val version = json.getString("tag_name").removePrefix(TAG_PREFIX)
             if (!isNewer(version, installedVersion)) return@withContext UpdateResult.UpToDate
             val assets = json.getJSONArray("assets")

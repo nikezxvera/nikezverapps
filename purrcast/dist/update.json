@@ -1,7 +1,7 @@
 {
-  "versionCode": 31,
-  "versionName": "2.9.0",
-  "apkUrl": "https://raw.githubusercontent.com/VK-VfX/nikezverapps/main/purrcast/dist/skypix.apk",
-  "sha256": "71838a76829dd1d403bb33e82e7f8169f9608580a163571b364e10e019bd9611",
-  "notes": "Streak notifications: a gentle nudge at 8 pm on days you haven't opened the app yet (day 2+), and a one-time celebration when your streak hits 7, 14, 30, 50, or 100 days. Widget service notification trimmed down."
+  "versionCode": 32,
+  "versionName": "3.0.0",
+  "apkUrl": "https://raw.githubusercontent.com/nikezxvera/nikezverapps/main/purrcast/dist/skypix.apk",
+  "sha256": "6859dfbdfe6db738590142c0249be0e3ce1febb47782fc8ec1117a1ea2873f48",
+  "notes": "A new look in three pages: Today, Places and Settings. Pages change in place, so nothing jumps while you scroll. New sheets instead of pop-ups, search for a place as you type, and a streak reminder that comes even without a widget. Fixes a refresh loop when you are offline."
 }

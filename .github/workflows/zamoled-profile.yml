@@ -45,6 +45,9 @@ jobs:
           ./gradlew -Pprofile :app:generateReleaseBaselineProfile $GPU --stacktrace
           find app/src -path '*generated/baselineProfiles*' -name '*.txt' -exec cp {} out/ \;
           test -s out/baseline-prof.txt
+      - name: Keep what the emulator said when recording fails
+        if: failure()
+        run: mkdir -p out/failed && cp -r baselineprofile/build/outputs/androidTest-results out/failed/ || true
       - name: Measure the app with the recorded profile
         run: |
           cp out/baseline-prof.txt app/src/main/baseline-prof.txt

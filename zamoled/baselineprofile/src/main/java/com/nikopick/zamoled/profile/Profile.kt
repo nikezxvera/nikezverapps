@@ -37,6 +37,15 @@ private fun MacrobenchmarkScope.tap(selector: BySelector) {
     need(selector).click()
 }
 
+/** Taps it until what it opens is there: a tap on a list that is still gliding only stops the list. */
+private fun MacrobenchmarkScope.open(selector: BySelector, opens: BySelector) {
+    repeat(3) {
+        tap(selector)
+        if (device.wait(Until.hasObject(opens), 5_000) == true) return
+    }
+    need(opens)
+}
+
 private val aWallpaper = By.desc(Pattern.compile(".* wallpaper"))
 
 /** Leaves the welcome page behind, if this is the first start. */
@@ -65,8 +74,7 @@ class ProfileGenerator {
         tap(By.desc("Back"))
         need(By.text("Explore"))
         repeat(4) { device.swipe(w / 2, h / 4, w / 2, h * 3 / 4, 10); device.waitForIdle() }
-        tap(By.desc(Pattern.compile("Settings.*")))
-        need(By.text("Updates"))
+        open(By.desc(Pattern.compile("Settings.*")), By.text("Updates"))
     }
 }
 

@@ -58,7 +58,7 @@ function distToSeg(p, a, b) {
   const L = bx * bx + by * by, t = L ? Math.max(0, Math.min(1, (px * bx + py * by) / L)) : 0;
   return Math.hypot(px - t * bx, py - t * by);
 }
-const fmtDist = m => m < 1000 ? `${Math.round(m / 10) * 10 || Math.round(m)} m` : `${(m / 1000).toFixed(m < 10000 ? 1 : 0)} km`;
+const { fmtDist } = NavCore;
 /* The route engine knows distances and typical speeds, not live traffic. For driving we say so and show a range. */
 const fmtEst = (s, mode) => mode === 'foot' ? fmtTime(s) : (() => {
   const lo = Math.max(1, Math.round(s / 60)), hi = Math.max(lo + 1, Math.round(s * 1.3 / 60));
@@ -85,7 +85,9 @@ function haptic(ms = 25) {
 
 /* ================= map (MapLibre + OpenFreeMap) ================= */
 const styleCache = {};
-const FALLBACK_STYLE = dark => ({ version: 8, sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': dark ? '#000' : '#f2f3f0' } }] });
+/* The map opens at once on this plain ground; the real style replaces it when it is here (the last one used is kept on the phone). */
+const BOOT_STYLE = () => ({ version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': MAP_THEME[S.theme === 'light' ? 'light' : 'dark'].bg } }] });
+const STYLE_KEY = 'mapsandcats.style.';
 const POI_GROUPS = {
   food: ['restaurant', 'fast_food', 'food_court', 'bar', 'pub', 'ice_cream', 'biergarten'],
   coffee: ['cafe', 'bakery'],
@@ -177,16 +179,27 @@ function addPoiLayers(s, dark) {
 }
 async function buildStyle() {
   const dark = S.theme !== 'light', name = dark ? 'dark' : 'positron';
-  try {
-    if (!styleCache[name]) { const r = await fetch(`https://tiles.openfreemap.org/styles/${name}`); if (!r.ok) throw 0; styleCache[name] = await r.json(); }
-    const s = JSON.parse(JSON.stringify(styleCache[name]));
-    return addPoiLayers(restyle(s, dark), dark);
-  } catch { toast('Map tiles need an internet connection'); return FALLBACK_STYLE(dark); }
+  if (!styleCache[name]) { const r = await fetch(`https://tiles.openfreemap.org/styles/${name}`); if (!r.ok) throw new Error('style ' + r.status); styleCache[name] = await r.json(); try { localStorage.setItem(STYLE_KEY + name, JSON.stringify(styleCache[name])); } catch {} }
+  return addPoiLayers(restyle(JSON.parse(JSON.stringify(styleCache[name])), dark), dark);
 }
+/* The style saved last time, if any: the map then starts with its roads even before the network answers. */
+function savedStyle() {
+  const dark = S.theme !== 'light';
+  try { const s = JSON.parse(localStorage.getItem(STYLE_KEY + (dark ? 'dark' : 'positron'))); return s && s.version === 8 && Array.isArray(s.layers) ? addPoiLayers(restyle(s, dark), dark) : null; } catch { return null; }
+}
+let styleRun = 0, styleMissing = false;
+/* Puts the right style on the map. A newer request wins; when the network fails the map stays as it is and tries again on its own. */
+async function loadStyle(hadOne) {
+  const run = ++styleRun;
+  try { const s = await buildStyle(); if (run !== styleRun) return; styleMissing = false; if (!hadOne) map.setStyle(s, { diff: false }); }
+  catch (e) { if (run !== styleRun || hadOne) return; styleMissing = true; diag('map', 'style ' + (e && e.message)); toast('Map is offline. Your places and saved routes still work.', 3200); }
+}
+window.addEventListener('online', () => { if (map && styleMissing) loadStyle(false); });
 
 let map = null, mapStyleKind = null;
 const emptyFC = { type: 'FeatureCollection', features: [] };
 function onStyleLoad() {
+  if (map.getSource('routes')) return;   // safe to run twice: the plain ground and the real style both end up here
   map.addSource('routes', { type: 'geojson', data: nav.fc || emptyFC });
   const before = map.getLayer('poi-dots') ? 'poi-dots' : undefined, acc = getAccent();
   map.addLayer({ id: 'route-alt', type: 'line', source: 'routes', filter: ['==', ['get', 'sel'], 0], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#7b8190', 'line-width': 5, 'line-opacity': .85 } }, before);
@@ -198,6 +211,7 @@ function onStyleLoad() {
   map.addLayer({ id: 'me-arrow', type: 'fill-extrusion', source: 'me3d', paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': ['get', 'b'], 'fill-extrusion-opacity': 1 } });
   update3dArrow();
   festiveRouteLayers();
+  if (nav.active) navDeclutter(true);
 }
 /* Vehicles for navigation: each is a few extruded shapes in a 1-unit-long box (x = right, y = forward, heights in units).
    Colours: a = your accent, w white, k near-black, g glass, r red, y amber, o orange, d dark orange, p pink. */
@@ -257,17 +271,18 @@ function update3dArrow() {
 async function reloadStyle() {
   const kind = S.theme === 'light' ? 'light' : 'dark';
   if (kind === mapStyleKind) { recolorRoute(); return; }
-  mapStyleKind = kind; map.setStyle(await buildStyle());
+  mapStyleKind = kind; const s = savedStyle(); if (s) map.setStyle(s, { diff: false }); else map.setStyle(BOOT_STYLE(), { diff: false });
+  await loadStyle(!!s);
 }
 function recolorRoute() {
   const a = getAccent();
   for (const id of ['route-glow', 'route-main']) if (map.getLayer(id)) map.setPaintProperty(id, 'line-color', a);
   festiveRouteLayers();
 }
-async function initMap() {
+function initMap() {
   mapStyleKind = S.theme === 'light' ? 'light' : 'dark';
-  const style = await buildStyle();
-  map = new maplibregl.Map({ container: 'map', style, center: [KL[1], KL[0]], zoom: 13, attributionControl: false, dragRotate: true, pitchWithRotate: true, maxPitch: 72, fadeDuration: 100 });
+  const saved = savedStyle();
+  map = new maplibregl.Map({ container: 'map', style: saved || BOOT_STYLE(), center: [KL[1], KL[0]], zoom: 13, attributionControl: false, dragRotate: true, pitchWithRotate: true, maxPitch: 72, fadeDuration: 100 });
   map.touchZoomRotate.disableRotation();
   map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
   map.on('style.load', onStyleLoad);
@@ -281,6 +296,7 @@ async function initMap() {
   map.on('click', onMapClick);
   setupLongPress();
   updateScale();
+  loadStyle(!!saved);
 }
 
 /* --- scale bar: meters-per-pixel from Web Mercator at current zoom/latitude --- */
@@ -1221,7 +1237,7 @@ resEl.addEventListener('click', e => {
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#results, #topbar')) resEl.hidden = true; });
 
 /* ================= routing (OSRM) ================= */
-const nav = { dest: null, wps: [], mode: 'car', routes: [], sel: 0, fc: null, active: false, idx: 0, off: 0, abort: null, steps: [], marks: [], said: new Set(), tripAt: 0 };
+const nav = { dest: null, wps: [], mode: 'car', routes: [], sel: 0, fc: null, active: false, idx: 0, off: 0, abort: null, steps: [], marks: [], said: new Set(), tripAt: 0, passed: 0, told: 0 };
 
 function choose(place) { if (addingStop && nav.dest) { addingStop = false; $('#addStop').classList.remove('on-toggle'); addWaypoint(place); } else selectPlace(place); }
 
@@ -1298,7 +1314,9 @@ async function routesWithFallback(coords, signal) {
   }
   return { routes, approx };
 }
-const routeCoords = () => [[me.lat, me.lon], ...nav.wps.map(w => [w.lat, w.lon]), [nav.dest.lat, nav.dest.lon]];
+/* Stops behind you: the ones from routes before the last reroute (nav.passed) and the ones on this route. */
+const passedNow = () => nav.passed + (nav.active ? NavCore.stopsPassed(nav.steps, nav.idx) : 0);
+const routeCoords = () => NavCore.pointsAhead([me.lat, me.lon], nav.wps, nav.dest, passedNow());
 async function fetchRoute(silent) {
   if (!me || !nav.dest) return;
   nav.abort?.abort(); const ac = nav.abort = new AbortController();
@@ -1321,14 +1339,14 @@ async function fetchRoute(silent) {
 // Re-route while navigating: one request at a time, never cancelled by the next GPS fix, at most one attempt every 20 s.
 async function reroute() {
   if (nav.rerouting || !me || !nav.dest || Date.now() - (nav.lastReroute || 0) < 20000) return;
-  nav.rerouting = true; nav.lastReroute = Date.now();
+  nav.rerouting = true; nav.lastReroute = Date.now(); const passed = passedNow();
   $('#navText').textContent = 'Rerouting…';
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
   try {
     const { routes } = await routesWithFallback(routeCoords(), ac.signal);
     if (!nav.active || !routes?.length) return;
-    nav.routes = routes.slice(0, 1); nav.sel = 0; nav.idx = 0; nav.off = 0; nav.said.clear(); nav._prep = null; nav.snap = null; nav.t0 = null;
-    drawRoutes(false); nav.steps = nav.routes[0].legs.flatMap(l => l.steps); haptic(30); speak('Rerouting.');
+    nav.passed = passed; nav.routes = routes.slice(0, 1); nav.sel = 0; nav.idx = 0; nav.off = 0; nav.said.clear(); nav._prep = null; nav.snap = null; nav.t0 = null;
+    drawRoutes(false); nav.steps = NavCore.flattenSteps(nav.routes[0].legs); haptic(30); speak('Rerouting.');
   } catch {} finally { clearTimeout(t); nav.rerouting = false; }
 }
 function ensureRouteLayers() { try { if (map.getStyle() && !map.getLayer('route-main')) { if (map.getSource('routes')) map.removeSource('routes'); onStyleLoad(); } } catch {} }
@@ -1367,7 +1385,7 @@ $('#alts').addEventListener('click', e => { const b = e.target.closest('.alt'); 
 function selectAlt(i, silent) {
   if (!nav.routes[i]) return; nav.sel = i; const r = nav.routes[i];
   if (!silent) { drawRoutes(false); renderAlts(); haptic(10); }
-  nav.steps = r.legs.flatMap(l => l.steps);
+  nav.steps = NavCore.flattenSteps(r.legs);
   $('#routeSummary').innerHTML = `${fmtEst(r.duration, nav.mode)} <small>${fmtDist(r.distance)} · ${nav.mode === 'foot' ? 'walking' : 'driving'}${nav.wps.length ? ` · ${nav.wps.length + 1} stops` : ''}</small>`;
   $('#estNote').textContent = nav.mode === 'foot' ? '' : 'No live traffic in this estimate. Allow extra time in the rush hour.';
   destWeather();
@@ -1378,7 +1396,7 @@ function instr(s) {
   const m = s.maneuver || {}, mod = m.modifier || '', road = s.name ? ` onto ${s.name}` : '';
   switch (m.type) {
     case 'depart': return `Head out${s.name ? ' on ' + s.name : ''}`;
-    case 'arrive': return 'Arrive at your destination';
+    case 'arrive': return s.stop ? `Arrive at stop ${nav.passed + s.stop}` : 'Arrive at your destination';
     case 'roundabout': case 'rotary': return `Take the roundabout${m.exit ? ', exit ' + m.exit : ''}${road}`;
     default:
       if (mod === 'straight' || !mod) return `Continue${s.name ? ' on ' + s.name : ' straight'}`;
@@ -1405,7 +1423,7 @@ function clearRoute() {
 $('#startNav').addEventListener('click', () => {
   if (!nav.routes[nav.sel] || !me) return toast('Waiting for a route…');
   try { (purr.ac || (purr.ac = new (window.AudioContext || window.webkitAudioContext)())).resume(); } catch {}
-  nav.active = true; clearRouteChips(); nav.snap = null; nav.pose = null; nav._prep = null; nav.t0 = null; nav.a0 = null; nav.dNext = Infinity; keepAwake(true); renderSpeedo(); navDeclutter(true); update3dArrow(); nav.idx = 0; nav.off = 0; nav.said.clear(); following = true; haptic(40);
+  nav.active = true; clearRouteChips(); nav.snap = null; nav.pose = null; nav._prep = null; nav.t0 = null; nav.a0 = null; nav.dNext = Infinity; nav.passed = 0; nav.told = 0; keepAwake(true); renderSpeedo(); navDeclutter(true); update3dArrow(); nav.idx = 0; nav.off = 0; nav.said.clear(); following = true; haptic(40);
   document.body.classList.add('navigating'); $('#navBanner').hidden = false; $('#tripBar').hidden = false; resEl.hidden = true; syncPanels(); syncMute();
   S.trips = [{ name: nav.dest.name, ts: Date.now(), mode: nav.mode, dist: nav.routes[nav.sel].distance }, ...S.trips].slice(0, 20); save(); renderSaved();
   navCamera(800);
@@ -1415,19 +1433,23 @@ $('#startNav').addEventListener('click', () => {
 });
 // End = leave navigation and return to the map. Hide the UI first so a failure elsewhere can never leave you stuck.
 function endNavigation() {
-  document.body.classList.remove('navigating'); $('#navBanner').hidden = true; $('#tripBar').hidden = true; nav.active = false; keepAwake(quest.on); renderSpeedo(); navDeclutter(false); update3dArrow(); meMarker?.getElement().classList.remove('hide'); $('#along').hidden = true; limit.v = null;
-  try { resetCamera(); } catch {}
-  try { stopSpeech(); } catch {}
+  stopNav(true);
   try { clearRoute(); } catch (e) { try { syncPanels(); } catch {} }
   toast('Navigation ended');
 }
 $('#navStop').addEventListener('click', endNavigation);
+/* The only way out of navigation: End, the back button, arriving and closing the route all come through here. */
 function stopNav(silent) {
-  if (!nav.active && silent) return; nav.active = false; keepAwake(quest.on); renderSpeedo(); navDeclutter(false); update3dArrow(); meMarker?.getElement().classList.remove('hide');
-  try { resetCamera(); } catch {}
-  document.body.classList.remove('navigating'); $('#navBanner').hidden = true; $('#tripBar').hidden = true;
-  try { stopSpeech(); } catch {}
-  try { syncPanels(); } catch {}
+  if (!nav.active) return;
+  const passed = passedNow(); nav.active = false; nav.passed = 0; nav.pose = null; limit.v = null; clearTimeout(recenterT);
+  document.body.classList.remove('navigating'); $('#navBanner').hidden = true; $('#tripBar').hidden = true; $('#along').hidden = true;
+  const safe = f => { try { f(); } catch {} };
+  safe(() => keepAwake(quest.on)); safe(renderSpeedo); safe(() => navDeclutter(false)); safe(update3dArrow);
+  safe(() => { const el = meMarker?.getElement(); el?.classList.remove('hide'); if (!quest.walking) el?.classList.remove('arrow'); });
+  safe(resetCamera); safe(stopSpeech); safe(syncPanels);
+  /* the route stays open (back button): stops already visited drop out, and the travelled part of the line comes back */
+  if (nav.dest && passed) { nav.wps.splice(0, passed); renderStops(); drawMarkers(); if (silent) return; fetchRoute(true); }
+  else if (nav.dest && nav.routes.length) safe(() => drawRoutes(false));
   if (!silent) toast('Navigation ended');
 }
 function navTick() {
@@ -1441,9 +1463,10 @@ function navTick() {
     const nl0 = steps[Math.min(nav.idx + 1, steps.length - 1)].maneuver.location; dNext = dist(here, [nl0[1], nl0[0]]);
     rest = steps.slice(nav.idx + 2).reduce((a, s) => a + s.distance, 0) + dNext;
   }
+  const passed = passedNow(); if (passed > nav.told) { nav.told = passed; haptic(60); toast(`Stop ${passed} reached`, 2600); speak(catSay('now', `Stop ${passed} reached.`)); }
   nav.dNext = dNext;
   const next = steps[Math.min(nav.idx + 1, steps.length - 1)], nl = next.maneuver.location;
-  if (next.maneuver.type === 'arrive' && dNext < 25) {
+  if (NavCore.isFinal(steps, nav.idx + 1 < steps.length ? nav.idx + 1 : steps.length - 1) && dNext < 25) {
     haptic(80); setTimeout(() => haptic(80), 200); speak(catSay('arrive')); toast('😻 You have arrived!', 3500); clearRoute(); return;
   }
   $('#navArrow').textContent = arrow(next); $('#navDist').textContent = fmtDist(dNext);
@@ -1898,11 +1921,12 @@ window.__macBack = () => {
 };
 document.body.dataset.theme = S.theme;
 syncUI(); renderSaved(); renderNearby(); applyFestive(); refreshTrio();
-initMap().then(() => {
+initMap();
+startLocation(); if (S.sim) setSim(true);
+{
   if (S.theme === 'quest') setQuest(true);
-  startLocation(); if (S.sim) setSim(true);
   window.__macCheckPending();
   pushNativeEnv();
   window.__mac = { drawRoutes, burst, showSkeleton, showEmpty, map, S, nav, quest, onPos, selectPlace, catSay, limit, parseLimit, startNavTest: () => $('#startNav').click(), spawnCat, catchCat, festiveNow, applyFestive, segmentByScript, blendSearch, webSearch, pageCoords, relevance, mergeRank, getMe: () => me };
-});
+}
 })();

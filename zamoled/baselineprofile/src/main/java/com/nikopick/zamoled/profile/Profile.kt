@@ -31,10 +31,18 @@ private fun MacrobenchmarkScope.tap(selector: BySelector) {
             need(selector).click()
             return
         } catch (_: StaleObjectException) {
-            device.waitForIdle()
+            Thread.sleep(400)
         }
     }
-    need(selector).click()
+    // Pictures are still arriving after four finds: tap the place it was last seen at.
+    repeat(10) {
+        val at = try { need(selector).visibleCenter } catch (_: StaleObjectException) { null }
+        if (at != null) {
+            device.click(at.x, at.y)
+            return
+        }
+    }
+    error("It keeps redrawing: $selector")
 }
 
 /** Taps it until what it opens is there: a tap on a list that is still gliding only stops the list. */
@@ -50,7 +58,7 @@ private val aWallpaper = By.desc(Pattern.compile(".* wallpaper"))
 
 /** Leaves the welcome page behind, if this is the first start. */
 private fun MacrobenchmarkScope.home() {
-    device.wait(Until.findObject(By.text("Skip")), 3_000)?.click()
+    if (device.wait(Until.hasObject(By.text("Skip")), 3_000) == true) tap(By.text("Skip"))
     need(By.text("Explore"))
 }
 

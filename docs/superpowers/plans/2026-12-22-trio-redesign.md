@@ -12,6 +12,10 @@
 
 **Status:** waiting for the owner's approval. Do not start Task 1 before it.
 
+**Approved 2026-12-22:** the owner approved the animated mock-ups and asked for all of it to be built exactly like them, on the development branch, with nothing left out. The mock-ups decide the look wherever this plan is silent.
+
+**Rulings while building:** fixes and redesign land on one branch, so each app gets one new version (Maps and Cats 3.0.0, Purrcast 3.0.0, Zamoled 9.0.0) instead of a small fix release first. Releasing still waits for the owner's word.
+
 ## Global Constraints
 
 - Only build, push to `main` or release when the owner says so. Work stays on the development branch. Pushing `zamoled/**` there starts a CI build, so that needs the owner's word too.

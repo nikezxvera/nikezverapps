@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,267 +15,99 @@
 <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
 <link rel="stylesheet" href="app.css">
 </head>
-<body data-theme="dark">
+<body data-theme="dark" data-view="list">
 
 <div id="map" aria-label="Map"></div>
+<div id="snow" aria-hidden="true"></div>
 <div id="scale" aria-hidden="true"><i></i><span></span></div>
 
-<!-- Top bar -->
-<header id="topbar">
-  <button id="menuBtn" class="icon-btn" aria-label="Open settings">
-    <svg viewBox="0 0 24 24" width="22" height="22"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
-    <i id="updateDot" class="dot" hidden></i>
-  </button>
-  <input id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Search places or addresses">
-  <button id="clearQ" class="icon-btn small" aria-label="Clear search" hidden>
-    <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
-  </button>
-</header>
-<ul id="results" class="card" hidden></ul>
-<div id="resultStrip" hidden></div>
-
-<!-- Navigation banner -->
-<div id="navBanner" class="card" hidden>
-  <div id="navArrow">↑</div>
-  <div class="grow">
-    <div id="navDist">—</div>
-    <div id="navText">—</div>
-    <div id="navThen"></div>
-  </div>
-  <button id="navMute" class="icon-btn small" aria-label="Toggle voice"><i data-i="speaker"></i></button>
-  <button id="navStop" class="btn stop"><i data-i="stop-fill"></i> End</button>
+<!-- Search, and the Quest card under it -->
+<div id="top">
+  <header id="topbar">
+    <button id="menuBtn" class="icon-btn" aria-label="Open menu">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+      <i id="updateDot" class="dot" hidden></i>
+    </button>
+    <input id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Search places or addresses" aria-label="Search places or addresses">
+    <button id="clearQ" class="icon-btn" aria-label="Clear search" hidden><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <img id="appIcon" src="assets/logo/logo-96.png" alt="" width="40" height="40">
+  </header>
+  <ul id="results" hidden></ul>
+  <section id="hud" aria-label="Quest" hidden>
+    <div class="hud-top"><span class="lvl">Lv <b id="hudLvl">1</b></span><span class="xpbar"><i id="hudXpFill"></i></span><span id="hudXp" class="mono">0 XP</span></div>
+    <div class="hud-stats"><div><b id="hudDist">0.00</b><span>km walked</span></div><div><b id="hudKcal">0</b><span>kcal burned</span></div><div><b id="hudCats">0</b><span>cats caught</span></div></div>
+  </section>
 </div>
 
-<!-- Floating buttons -->
-<div id="tripBar" class="card" hidden>
-  <div><b id="tripEta">—</b><small>est. arrive</small></div>
-  <div><b id="tripLeft">—</b><small>est. left</small></div>
-  <div><b id="tripDist">—</b><small>to go</small></div>
-  <div class="wx"><b id="tripWx">—</b><small>rain</small></div>
+<!-- While driving -->
+<div id="navBanner" aria-hidden="true">
+  <div id="navArrow"></div>
+  <div class="grow"><div id="navDist">…</div><div id="navText">…</div><div id="navThen"></div></div>
+  <button id="navMute" aria-label="Voice guidance" aria-pressed="true"><i data-i="speaker"></i></button>
 </div>
-
-<div id="along" class="card" hidden>
-  <div class="along-head"><b>Stops along your route</b><button id="alongClose" class="icon-btn small" aria-label="Close"><i data-i="close"></i></button></div>
-  <div id="alongChips" class="chips"><button class="chip on" data-along="fuel"><i data-i="fuel"></i> Fuel</button><button class="chip" data-along="coffee"><i data-i="coffee"></i> Coffee</button><button class="chip" data-along="rest"><i data-i="rest"></i> Rest</button></div>
-  <ul id="alongList" class="list compact"></ul>
+<div id="gauges" aria-hidden="true">
+  <div id="speedo" hidden aria-label="Current speed"><b id="speedoNum">0</b><small>km/h</small></div>
+  <div id="limit" hidden aria-label="Speed limit"><b id="limitNum"></b></div>
 </div>
-
-<div id="limit" hidden aria-label="Speed limit"><b id="limitNum"></b></div>
-
-<div id="speedo" hidden aria-label="Current speed"><b id="speedoNum">0</b><small>km/h</small></div>
 
 <div id="fabs">
-  <button id="compassBtn" class="fab small" aria-label="Face north and flatten the map" hidden>
-    <svg id="compassNeedle" viewBox="0 0 24 24" width="22" height="22"><path d="M12 3l4 9h-8z" fill="#e5484d"/><path d="M12 21l-4-9h8z" fill="currentColor" opacity=".55"/></svg>
-  </button>
+  <button id="compassBtn" class="fab" aria-label="Face north and flatten the map" hidden><svg id="compassNeedle" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3l4 9h-8z" fill="#ff6b5e"/><path d="M12 21l-4-9h8z" fill="currentColor"/></svg></button>
   <button id="overviewBtn" class="fab" aria-label="Show the whole route"><i data-i="map"></i></button>
-  <button id="alongBtn" class="fab" aria-label="Fuel, coffee and rest stops along the route"><i data-i="fuel"></i></button>
-  <button id="locateBtn" class="fab" aria-label="Centre on my location">
-    <svg class="cross" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="3.2" fill="currentColor"/><circle cx="12" cy="12" r="7.5" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    <svg class="arrow" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3l7 17-7-4-7 4z"/></svg>
-  </button>
+  <button id="locateBtn" class="fab" aria-label="Show where I am"><i data-i="locate"></i></button>
 </div>
+<div id="resultStrip" hidden></div>
 
-<div id="snow" aria-hidden="true"></div>
+<!-- The panel -->
+<section id="sheet">
+  <button id="sheetHandle" class="handle" aria-label="Open or close the panel" aria-expanded="false"></button>
+  <div id="sheetBody">
+    <div id="nearbyView" class="view">
+      <div class="sheet-head"><div class="grow"><h1 id="listTitle">Near you</h1><div id="locLabel" class="mono">Finding you…</div></div><img id="guide" src="assets/cats/grin-smile-cat.svg" alt="" width="56" height="56"></div>
+      <div id="chips" class="chips"></div>
+      <ul id="places" class="rows"></ul>
+    </div>
+
+    <div id="navView" class="view" hidden>
+      <div class="sheet-head"><div class="grow"><h1 id="destName">Destination</h1><div id="destSub" class="sub"></div></div>
+        <button id="savePlace" class="icon-btn" aria-label="Save this place" aria-expanded="false"><i data-i="star"></i></button>
+        <button id="closeRoute" class="icon-btn" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div id="saveMenu" class="chips" hidden><button class="chip" data-save="home">Set as Home</button><button class="chip" data-save="work">Set as Work</button><button class="chip" data-save="fav">Add to favorites</button></div>
+      <div id="modeSwitch" class="seg"><i></i><button data-mode="car">Drive</button><button data-mode="foot">Walk</button></div>
+      <button id="destWx" class="rainline" hidden></button>
+      <button id="startNav" class="big">Start</button>
+      <p id="estNote" class="note"></p>
+      <ol id="stops" class="rows" hidden></ol>
+      <div class="chips"><button id="addStop" class="chip" aria-pressed="false">Add stop</button><button id="avoidHw" class="chip" aria-pressed="false">Avoid highways</button><button id="alongChip" class="chip" aria-expanded="false">Fuel, coffee, rest</button><button id="optimizeStops" class="chip" hidden>Best order</button><button id="weatherHere" class="chip" hidden>Weather here</button></div>
+      <div id="alongRoute"></div>
+      <div id="altsBox" hidden><h2>Other ways</h2><div id="alts" class="rows"></div></div>
+      <h2>Steps</h2>
+      <ol id="steps" class="rows"></ol>
+    </div>
+
+    <div id="driveView" class="view" hidden>
+      <div class="drive-head"><div class="grow"><div id="tripLeft">…</div><div id="tripTogo" class="mono">…</div></div><button id="navStop">End</button></div>
+      <div id="tripRain" class="rainline" hidden></div>
+      <div id="alongDrive"><section id="along"><h2>Stops along your route</h2><div id="alongList" class="rows"></div></section></div>
+    </div>
+  </div>
+</section>
 
 <div id="toast" role="status" aria-live="polite"></div>
-<div id="commuteBanner" class="commute-banner" role="status" aria-live="polite" hidden></div>
+<div id="commuteBanner" role="status" aria-live="polite" hidden></div>
 
-<!-- Nearby / route sheet -->
-<section id="sheet" class="card">
-  <button id="sheetHandle" class="handle" aria-label="Expand or collapse"></button>
-
-  <div id="nearbyView">
-    <div class="sheet-head">
-      <h2>Near you</h2>
-      <span id="locLabel" class="muted">Finding you…</span>
-    </div>
-    <div id="chips" class="chips"></div>
-    <ul id="places" class="list"></ul>
-  </div>
-
-  <div id="navView" hidden>
-    <div class="sheet-head">
-      <div class="grow">
-        <h2 id="destName">Destination</h2>
-        <span id="destSub" class="muted"></span>
-        <span id="destChip" class="wxchip" hidden></span>
-      </div>
-      <button id="savePlace" class="icon-btn small" aria-label="Save place"><i data-i="star"></i></button>
-      <button id="closeRoute" class="icon-btn small" aria-label="Close route">
-        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
-      </button>
-    </div>
-    <div id="saveMenu" class="chips" hidden>
-      <button class="chip" data-save="home"><i data-i="home"></i> Set as Home</button>
-      <button class="chip" data-save="work"><i data-i="work"></i> Set as Work</button>
-      <button class="chip" data-save="fav"><i data-i="star"></i> Add to favorites</button>
-    </div>
-    <div class="scroll">
-      <div id="modeSwitch" class="seg">
-        <button data-mode="car"><i data-i="car"></i> Drive</button>
-        <button data-mode="foot"><i data-i="walk"></i> Walk</button>
-      </div>
-      <div id="alts" class="alts"></div>
-      <div class="chips">
-        <button id="avoidHw" class="chip"><i data-i="road"></i> Avoid highways</button>
-        <button id="addStop" class="chip"><i data-i="plus"></i> Add stop</button>
-        <button id="alongChip" class="chip"><i data-i="fuel"></i> Fuel &amp; stops</button>
-        <button id="weatherHere" class="chip" hidden><i data-i="rain"></i> Weather here</button>
-        <button id="optimizeStops" class="chip" hidden><i data-i="shuffle"></i> Optimize order</button>
-      </div>
-      <ol id="stops" class="list stops" hidden></ol>
-      <div id="routeSummary" class="summary"></div>
-      <div id="estNote" class="est-note"></div>
-      <div id="destWx" class="destwx"></div>
-      <div class="row">
-        <button id="startNav" class="btn go grow"><i data-i="go-fill"></i> Start</button>
-        <button id="toggleSteps" class="btn ghost">Steps</button>
-      </div>
-      <ol id="steps" class="list steps" hidden></ol>
-    </div>
-  </div>
-</section>
-
-<!-- Quest HUD -->
-<section id="hud" class="card" hidden>
-  <div class="hud-top">
-    <div class="lvl">Lv <b id="hudLvl">1</b></div>
-    <div class="xpbar"><i id="hudXpFill"></i></div>
-    <div id="hudXp" class="muted">0 XP</div>
-  </div>
-  <div class="hud-stats">
-    <div><b id="hudDist">0.00</b><span>km walked</span></div>
-    <div><b id="hudKcal">0</b><span>kcal burned</span></div>
-    <div><b id="hudCats">0</b><span>cats caught</span></div>
-  </div>
-  <div id="hudHint" class="muted">Walk around — cats are nearby. Tap one or stroll past it!</div>
-</section>
-
-<!-- Settings drawer -->
-<div id="scrim" hidden></div>
-<aside id="drawer" aria-hidden="true">
-  <div class="drawer-head">
-    <div class="brand"><img src="assets/logo/logo-96.png" alt="" width="40" height="40"><h2>Maps and Cats</h2></div>
-    <button id="closeDrawer" class="icon-btn small" aria-label="Close settings">
-      <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
-    </button>
-  </div>
-
-  <div class="group">
-    <label class="group-title">Map view</label>
-    <div class="switch-row">
-      <div>
-        <div class="label">3D map</div>
-        <div class="hint">Tilts the map, raises the buildings and drives navigation in 3D. Turn it off for a flat map. The compass button flattens it any time.</div>
-      </div>
-      <label class="switch"><input id="view3dToggle" type="checkbox"><span></span></label>
-    </div>
-  </div>
-
-  <div class="group">
-    <label class="group-title">Mode</label>
-    <div id="themeSeg" class="seg three">
-      <button data-theme="dark"><i data-i="moon"></i> Dark</button>
-      <button data-theme="light"><i data-i="sun"></i> Light</button>
-      <button data-theme="quest"><img class="em" src="assets/cats/paws.svg" alt="">Quest</button>
-    </div>
-    <p class="hint" id="themeHint"></p>
-  </div>
-
-  <div class="group">
-    <div class="switch-row">
-      <div>
-        <div class="label">Voice guidance</div>
-        <div class="hint">Spoken turn-by-turn. Place names in other scripts get their own voice automatically.</div>
-      </div>
-      <label class="switch"><input id="voiceToggle" type="checkbox"><span></span></label>
-    </div>
-    <select id="voiceSel" style="margin-top:12px"></select>
-    <button id="testVoice" class="btn ghost">▶ Test voice</button>
-  </div>
-
-  <div class="group">
-    <label class="group-title">Saved places</label>
-    <ul id="savedList" class="list compact"></ul>
-    <label class="group-title" style="margin-top:14px">Recent searches <button id="clearRecents" class="linkbtn">Clear</button></label>
-    <ul id="recentList" class="list compact"></ul>
-    <label class="group-title" style="margin-top:14px">Trip history <button id="clearTrips" class="linkbtn">Clear</button></label>
-    <ul id="tripList" class="list compact"></ul>
-    <p class="hint">Stored only on this device.</p>
-  </div>
-
-
-  <div class="group">
-    <button id="srvToggle" class="group-title linkbtn wide">Custom servers ▾</button>
-    <div id="srvBox" hidden>
-      <p class="hint">Point Maps and Cats at your own instances. Leave blank for the free public ones.</p>
-      <label class="group-title" for="srvPhoton">Photon</label>
-      <input id="srvPhoton" type="url" placeholder="https://photon.komoot.io">
-      <label class="group-title" for="srvNominatim">Nominatim</label>
-      <input id="srvNominatim" type="url" placeholder="https://nominatim.openstreetmap.org">
-      <label class="group-title" for="srvOsrm">OSRM <span class="muted">(base URL, supports profiles &amp; exclude)</span></label>
-      <input id="srvOsrm" type="url" placeholder="https://router.project-osrm.org">
-      <div class="row" style="margin-top:10px">
-        <button id="srvSave" class="btn primary grow">Save</button>
-        <button id="srvReset" class="btn ghost grow">Reset</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="group">
-    <label class="group-title" for="weight">Your weight (kg) <span class="muted">for calories</span></label>
-    <input id="weight" type="number" inputmode="decimal" min="30" max="250" step="1">
-    <div class="switch-row" style="margin-top:14px">
-      <div>
-        <div class="label">Speedometer</div>
-        <div class="hint">Your speed in km/h while navigating, or whenever you are moving.</div>
-      </div>
-      <label class="switch"><input id="speedoToggle" type="checkbox"><span></span></label>
-    </div>
-    <div class="switch-row" style="margin-top:14px">
-      <div>
-        <div class="label">Speed limit sign</div>
-        <div class="hint">Shows the road's limit while you drive when OpenStreetMap has one (not every road does). Asks the free Overpass service about the road you are on.</div>
-      </div>
-      <label class="switch"><input id="limitToggle" type="checkbox"><span></span></label>
-    </div>
-    <div class="switch-row" style="margin-top:14px">
-      <div>
-        <div class="label">Cat co-pilot</div>
-        <div class="hint">Directions with a purr: “Purr… in 200 metres, turn left.”</div>
-      </div>
-      <label class="switch"><input id="catVoiceToggle" type="checkbox"><span></span></label>
-    </div>
-    <label class="group-title" for="vehicleSel" style="margin-top:14px">Navigation vehicle</label>
-    <select id="vehicleSel">
-      <option value="arrow">Arrow</option>
-      <option value="hatch">Hatchback</option>
-      <option value="sport">Sports car</option>
-      <option value="plane">Plane</option>
-      <option value="cat">Cat</option>
-    </select>
-    <label class="group-title" for="meowAt" style="margin-top:14px">Meow at (km/h)</label>
-    <input id="meowAt" type="number" inputmode="numeric" min="0" max="300" step="5">
-    <p class="hint">A cat meows once when you reach this speed (80 by default). 0 turns it off. Please keep to the speed limit!</p>
-    <div class="switch-row" style="margin-top:14px">
-      <div>
-        <div class="label">Simulate walking</div>
-        <div class="hint">Fake a stroll — handy on a desktop to test Quest mode.</div>
-      </div>
-      <label class="switch"><input id="simToggle" type="checkbox"><span></span></label>
-    </div>
-  </div>
-
-  <div class="group">
-    <label class="group-title">Commute rain check <span class="muted">uses Home and Work</span></label>
-    <div class="switch-row">
-      <div>
-        <div class="label">Rain on your commute</div>
-        <div class="hint">A heads-up before you leave when rain will meet your trip: &ldquo;Rain at 5:30, leave early&rdquo;. Set Home and Work from the star on any place.</div>
-      </div>
-      <label class="switch"><input id="commuteToggle" type="checkbox"><span></span></label>
-    </div>
+<!-- The menu -->
+<div id="scrim"></div>
+<aside id="drawer" aria-label="Menu" aria-hidden="true" inert>
+  <div class="brand"><img src="assets/logo/logo-96.png" alt="" width="48" height="48"><h2>Maps and Cats</h2></div>
+  <div class="opt-title">Mode</div>
+  <div id="themeSeg" class="seg three"><i></i><button data-theme="dark">Dark</button><button data-theme="light">Light</button><button data-theme="quest">Quest</button></div>
+  <p id="themeHint" class="note"></p>
+  <div class="opts">
+    <label class="opt"><span>Voice guidance</span><span class="switch"><input id="voiceToggle" type="checkbox" role="switch"><i></i></span></label>
+    <label class="opt"><span>Speedometer</span><span class="switch"><input id="speedoToggle" type="checkbox" role="switch"><i></i></span></label>
+    <label class="opt"><span>Speed limit sign</span><span class="switch"><input id="limitToggle" type="checkbox" role="switch"><i></i></span></label>
+    <label class="opt"><span>Cat co-pilot</span><span class="switch"><input id="catVoiceToggle" type="checkbox" role="switch"><i></i></span></label>
+    <label class="opt"><span>Commute rain check</span><span class="switch"><input id="commuteToggle" type="checkbox" role="switch"><i></i></span></label>
     <div id="commuteBox" hidden>
       <div class="row" style="margin-top:12px">
         <label class="grow">Leave for work<input id="commuteOut" type="time" value="08:00"></label>
@@ -288,10 +120,57 @@
       </div>
       <p id="commuteState" class="hint"></p>
     </div>
+    <label class="opt"><span>3D map</span><span class="switch"><input id="view3dToggle" type="checkbox" role="switch"><i></i></span></label>
+  </div>
+  <details class="more"><summary>What these do</summary>
+    <p><b>Voice guidance.</b> Spoken turn-by-turn. Place names in other scripts get their own voice automatically.</p>
+    <p><b>Speedometer.</b> Your speed in km/h while navigating, or whenever you are moving.</p>
+    <p><b>Speed limit sign.</b> Shows the road's limit while you drive when OpenStreetMap has one (not every road does). Asks the free Overpass service about the road you are on.</p>
+    <p><b>Cat co-pilot.</b> Directions with a purr: “Purr… in 200 metres, turn left.”</p>
+    <p><b>Commute rain check.</b> A heads-up before you leave when rain will meet your trip: “Rain at 5:30, leave early”. Set Home and Work from the star on any place.</p>
+    <p><b>3D map.</b> Tilts the map, raises the buildings and drives navigation in 3D. The compass button flattens it any time.</p>
+  </details>
+
+  <div class="group">
+    <h3>Voice and driving</h3>
+    <label class="field">Voice<select id="voiceSel"></select></label>
+    <button id="testVoice" class="btn">Test voice</button>
+    <label class="field">Navigation vehicle<select id="vehicleSel"><option value="arrow">Arrow</option><option value="hatch">Hatchback</option><option value="sport">Sports car</option><option value="plane">Plane</option><option value="cat">Cat</option></select></label>
+    <label class="field">Meow at (km/h)<input id="meowAt" type="number" inputmode="numeric" min="0" max="300" step="5"></label>
+    <p class="note">A cat meows once when you reach this speed (80 by default). 0 turns it off. Please keep to the speed limit!</p>
+  </div>
+  <div class="group">
+    <h3>Quest</h3>
+    <label class="field">Your weight (kg), for calories<input id="weight" type="number" inputmode="decimal" min="30" max="250" step="1"></label>
+    <label class="opt"><span>Simulate walking<small>Fake a stroll, handy on a desktop to test Quest mode.</small></span><span class="switch"><input id="simToggle" type="checkbox" role="switch"><i></i></span></label>
   </div>
 
   <div class="group">
-    <label class="group-title">App updates</label>
+    <h3>Saved places</h3>
+    <ul id="savedList" class="rows small"></ul>
+    <div class="h3row"><h3>Recent searches</h3><button id="clearRecents" class="linkbtn">Clear</button></div>
+    <ul id="recentList" class="rows small"></ul>
+    <div class="h3row"><h3>Trip history</h3><button id="clearTrips" class="linkbtn">Clear</button></div>
+    <ul id="tripList" class="rows small"></ul>
+    <p class="hint">Stored only on this device.</p>
+  </div>
+
+  <div class="group">
+    <button id="srvToggle" class="wide" aria-expanded="false">Custom servers</button>
+    <div id="srvBox" hidden>
+      <p class="hint">Point Maps and Cats at your own instances. Leave blank for the free public ones.</p>
+      <label class="field"><span>Photon</span><input id="srvPhoton" type="url" placeholder="https://photon.komoot.io"></label>
+      <label class="field"><span>Nominatim</span><input id="srvNominatim" type="url" placeholder="https://nominatim.openstreetmap.org"></label>
+      <label class="field"><span>OSRM <span class="muted">(base URL, supports profiles &amp; exclude)</span></span><input id="srvOsrm" type="url" placeholder="https://router.project-osrm.org"></label>
+      <div class="row" style="margin-top:10px">
+        <button id="srvSave" class="btn acc grow">Save</button>
+        <button id="srvReset" class="btn grow">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="group">
+    <h3>App updates</h3>
     <div class="switch-row">
       <div>
         <div class="label">Maps and Cats <span id="verLabel">v—</span></div>
@@ -299,54 +178,30 @@
       </div>
     </div>
     <div class="row" style="margin-top:10px">
-      <button id="checkUpd" class="btn ghost grow">Check for updates</button>
-      <button id="installUpd" class="btn primary grow" hidden>Install &amp; restart</button>
+      <button id="checkUpd" class="btn grow">Check for updates</button>
+      <button id="installUpd" class="btn acc grow" hidden>Install &amp; restart</button>
     </div>
   </div>
 
   <div class="group">
-    <label class="group-title">Progress</label>
-    <button class="btn ghost" id="progSave" type="button" style="width:100%;margin-top:8px;text-align:left">Save my progress <span class="hint">· a short code for your streak</span></button>
-    <button class="btn ghost" id="progRestore" type="button" style="width:100%;margin-top:8px;text-align:left">Restore progress <span class="hint">· paste a code or open a backup file</span></button>
+    <h3>Progress</h3>
+    <button class="btn" id="progSave" type="button">Save my progress <span class="hint">· a short code for your streak</span></button>
+    <button class="btn" id="progRestore" type="button">Restore progress <span class="hint">· paste a code or open a backup file</span></button>
   </div>
 
   <div class="group" id="festiveGroup" hidden>
-    <label class="group-title">Festive</label>
-    <div class="switch-row">
-      <div>
-        <div class="label">Festive look</div>
-        <div class="hint">The Doom Claus and Santa hero cats, the card, route dots and snow in December. Off means the normal app.</div>
-      </div>
-      <label class="switch"><input id="festiveToggle" type="checkbox"><span></span></label>
-    </div>
-    <div class="switch-row" id="doomRow" style="margin-top:14px">
-      <div>
-        <div class="label">Doomsday Week</div>
-        <div class="hint">14 to 20 December: iron and teal, the Doomsday cat and a countdown. Off keeps the season look all week.</div>
-      </div>
-      <label class="switch"><input id="doomToggle" type="checkbox"><span></span></label>
-    </div>
-    <div class="switch-row" id="snowRow" style="margin-top:14px">
-      <div>
-        <div class="label">Falling snow</div>
-        <div class="hint">A few flat white dots drifting down. Also off whenever your phone removes animations.</div>
-      </div>
-      <label class="switch"><input id="snowToggle" type="checkbox"><span></span></label>
-    </div>
+    <h3>Festive</h3>
+    <label class="opt"><span>Festive look<small>The Doom Claus and Santa hero cats, the card, route dots and snow in December. Off means the normal app.</small></span><span class="switch"><input id="festiveToggle" type="checkbox" role="switch"><i></i></span></label>
+    <label class="opt" id="doomRow"><span>Doomsday Week<small>14 to 20 December: iron and teal, the Doomsday cat and a countdown. Off keeps the season look all week.</small></span><span class="switch"><input id="doomToggle" type="checkbox" role="switch"><i></i></span></label>
+    <label class="opt" id="snowRow"><span>Falling snow<small>A few flat white dots drifting down. Also off whenever your phone removes animations.</small></span><span class="switch"><input id="snowToggle" type="checkbox" role="switch"><i></i></span></label>
   </div>
 
   <div class="group">
-    <label class="group-title">The trio</label>
+    <h3>The trio</h3>
     <div class="festive-card" id="festiveCard" hidden></div>
     <div class="club-hero" id="clubHero"></div>
     <div class="parade" id="parade" aria-hidden="true"></div>
-    <div class="switch-row" id="heroRow" hidden>
-      <div>
-        <div class="label">Show hero cat</div>
-        <div class="hint">The masked hero cat and its walk, in the mood of the weather.</div>
-      </div>
-      <label class="switch"><input id="heroToggle" type="checkbox"><span></span></label>
-    </div>
+    <label class="opt" id="heroRow" hidden><span>Show hero cat<small>The masked hero cat and its walk, in the mood of the weather.</small></span><span class="switch"><input id="heroToggle" type="checkbox" role="switch"><i></i></span></label>
     <p class="hint" id="catClub"></p>
     <details class="hint" style="margin:6px 0 10px">
       <summary>How Quest and the Cat Club work</summary>
@@ -356,22 +211,22 @@
       <p><b>Streak Shield.</b> With Purrcast, Zamoled and Maps and Cats all installed, every streak gets a shield: if you miss up to 7 days it saves your streak once, then recharges after 7 days in a row.</p>
       <p><b>Rewards.</b> Level-up cheers here. Every 10 days of your Purrcast streak also earns a special wallpaper in Zamoled.</p>
     </details>
-    <button class="btn ghost" id="openPurrcast" data-pkg="app.skypix.weather" data-url="https://github.com/VK-VfX/nikezverapps/tree/main/purrcast/dist" style="width:100%;margin-bottom:8px;text-align:left">🐱 Purrcast <span class="hint">· weather and widgets</span> <span class="hint" id="purrStat"></span></button>
-    <button class="btn ghost" id="openZamoled" data-pkg="com.nikopick.zamoled" data-url="https://github.com/VK-VfX/nikezverapps/releases" style="width:100%;text-align:left"><i data-i="moon"></i> Zamoled <span class="hint">· AMOLED wallpapers</span> <span class="hint" id="zamStat"></span></button>
+    <button class="btn" id="openPurrcast" data-pkg="app.skypix.weather" data-url="https://github.com/nikezxvera/nikezverapps/tree/main/purrcast/dist">Purrcast <span class="hint">· weather and widgets</span> <span class="hint" id="purrStat"></span></button>
+    <button class="btn" id="openZamoled" data-pkg="com.nikopick.zamoled" data-url="https://github.com/nikezxvera/nikezverapps/releases">Zamoled <span class="hint">· AMOLED wallpapers</span> <span class="hint" id="zamStat"></span></button>
   </div>
 
   <div class="group">
-    <label class="group-title">About</label>
+    <h3>About</h3>
     <div class="about">
       <img src="assets/profile.png" alt="" width="96" height="96">
       <h3>Nikezvera</h3>
       <div class="muted">Developer of Maps and Cats</div>
       <div class="pill" id="aboutVer"></div>
     </div>
-    <button class="btn ghost" data-pkg="-" data-url="https://t.me/xnzvix" style="width:100%;margin-top:8px;text-align:left">Telegram <span class="hint">· @xnzvix</span></button>
+    <button class="btn" data-pkg="-" data-url="https://t.me/xnzvix">Telegram <span class="hint">· @xnzvix</span></button>
     <div class="row-log">
-      <button class="btn ghost" id="logShare" type="button" style="flex:1;text-align:left">Log for bug reports <span class="hint">· stays on this phone until you share it</span></button>
-      <button class="btn ghost" id="logClear" type="button">Clear</button>
+      <button class="btn" id="logShare" type="button">Log for bug reports <span class="hint">· stays on this phone until you share it</span></button>
+      <button class="btn" id="logClear" type="button">Clear</button>
     </div>
   </div>
 
@@ -379,7 +234,7 @@
     <div class="hint">Map data © OpenStreetMap contributors · tiles by OpenFreeMap · search by Photon &amp; Nominatim · routing by OSRM. No accounts, no tracking: we collect nothing. Your location stays on your phone; what you search and the route you ask for go to those map services to get an answer.</div>
     <div class="hint" style="margin-top:8px">Routes and times are estimates (no live traffic). Obey road signs and the law, and do not use the phone while driving.</div>
     <details class="hint" style="margin-top:8px"><summary>Open-source notices</summary>
-      <p>Noto Emoji cats © Google (Apache-2.0) via svgmoji (MIT). MapLibre GL JS (BSD-3-Clause). Map data © OpenStreetMap contributors (ODbL). Tiles and styles by OpenFreeMap and OpenMapTiles. Search by Photon (Komoot) and Nominatim, routing by OSRM, on their public servers under their usage policies. androidx.webkit (Apache-2.0). Full list: github.com/VK-VfX/nikezverapps, NOTICE.md.</p></details>
+      <p>Noto Emoji cats © Google (Apache-2.0) via svgmoji (MIT). MapLibre GL JS (BSD-3-Clause). Map data © OpenStreetMap contributors (ODbL). Tiles and styles by OpenFreeMap and OpenMapTiles. Search by Photon (Komoot) and Nominatim, routing by OSRM, on their public servers under their usage policies. androidx.webkit (Apache-2.0). Full list: github.com/nikezxvera/nikezverapps, NOTICE.md.</p></details>
   </div>
 </aside>
 <div id="progModal" class="pmodal" hidden role="dialog" aria-modal="true" aria-label="Progress"></div>
@@ -391,6 +246,8 @@
 <script src="festive.js"></script>
 <script src="commute.js"></script>
 <script src="navcore.js"></script>
+<script src="glide.js"></script>
+<script src="sheet.js"></script>
 <script src="savecode.js"></script>
 <script src="progress.js"></script>
 <script src="app.js"></script>

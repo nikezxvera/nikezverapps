@@ -1,1 +1,1 @@
-{ "version": "2.11.0", "notes": "Android Auto now uses a native map and native turn-by-turn guidance" }
+{ "version": "3.0.0", "notes": "A full redesign: a panel you can drag, a gliding arrow, faster search and our own turn arrows" }

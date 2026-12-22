@@ -32,6 +32,7 @@ const STYLE = { version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontst
   async function open({ styleDelay = 0, styleFails = false } = {}) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, geolocation: { latitude: LAT, longitude: LON }, permissions: ['geolocation'], serviceWorkers: 'block' });
     const p = await ctx.newPage(), asked = [], state = { online: true, styleFails };
+    p.setDefaultTimeout(12000);
     p.on('pageerror', e => { bad++; console.log('FAIL page error | ' + e.message); });
     await p.route(u => !u.href.startsWith('http://localhost') && !u.href.startsWith('blob:') && !u.href.startsWith('data:'), async rt => {
       const u = new URL(rt.request().url()), json = o => rt.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(o) });
@@ -55,7 +56,7 @@ const STYLE = { version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontst
   const start = async (p, stops, end) => {
     await p.waitForFunction(() => window.__mac && window.__mac.getMe());
     await p.evaluate(async ([stops, end]) => { const { nav, selectPlace } = window.__mac; const pt = (c, n) => ({ name: n, sub: '', lat: c[1], lon: c[0] });
-      await selectPlace(pt(end, 'End')); nav.wps.push(...stops.map((s, i) => pt(s, 'Stop ' + (i + 1)))); document.querySelector('#modeSwitch [data-mode=car]').click(); }, [stops, end]);
+      await selectPlace(pt(end, 'End')); nav.wps.push(...stops.map((s, i) => pt(s, 'Stop ' + (i + 1)))); window.__mac.fetchRoute(); }, [stops, end]);
     await p.waitForFunction(n => window.__mac.nav.routes[0] && window.__mac.nav.routes[0].legs.length === n, stops.length + 1);
     await p.click('#startNav');
   };
@@ -84,11 +85,11 @@ const STYLE = { version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontst
     check('still driving on the new route', await p.evaluate(() => window.__mac.nav.active)); await ctx.close(); });
   runs.push(async () => { const { p, ctx, state } = await open();
     await start(p, [at(1000)], at(2000)); state.online = false;
-    const d1 = await p.textContent('#tripDist'); await drive(p, 0, 700, 10); const d2 = await p.textContent('#tripDist');
+    const d1 = await p.textContent('#tripTogo'); await drive(p, 0, 700, 10); const d2 = await p.textContent('#tripTogo');
     check('without internet the guidance goes on', d1 !== d2 && await p.evaluate(() => window.__mac.nav.idx) === 1, d1 + ' -> ' + d2); await ctx.close(); });
   runs.push(async () => { const { p, ctx } = await open();
-    await start(p, [], at(2000)); await drive(p, 0, 200, 10); await p.evaluate(() => { document.querySelector('#along').hidden = false; });
-    const r = await p.evaluate(() => ({ took: window.__macBack(), hidden: ['#along', '#navBanner', '#tripBar'].map(s => document.querySelector(s).hidden), active: window.__mac.nav.active, dest: !!window.__mac.nav.dest }));
+    await start(p, [], at(2000)); await drive(p, 0, 200, 10); 
+    const r = await p.evaluate(() => ({ took: window.__macBack(), hidden: [document.querySelector('#along').hidden, document.querySelector('#driveView').hidden, document.querySelector('#navBanner').inert, document.body.dataset.view === 'route'], active: window.__mac.nav.active, dest: !!window.__mac.nav.dest }));
     check('back leaves navigation and hides every driving panel', r.took && r.hidden.every(Boolean) && !r.active, JSON.stringify(r));
     check('the route stays open after back', r.dest && await p.evaluate(() => window.__mac.nav.routes.length === 1)); await ctx.close(); });
   runs.push(async () => { const { p, ctx } = await open({ styleDelay: 3000 });
@@ -102,6 +103,21 @@ const STYLE = { version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontst
     await p.waitForFunction(() => /offline/.test(document.querySelector('#toast').textContent)); check('no style: the page says the map is offline', true);
     state.styleFails = false; await p.evaluate(() => window.dispatchEvent(new Event('online')));
     await p.waitForFunction(() => window.__mac.map.getLayer('background'), null, { timeout: 5000 }).then(() => check('the map comes back with the network', true), () => check('the map comes back with the network', false)); await ctx.close(); });
+  runs.push(async () => { const { p, ctx } = await open();
+    await start(p, [], at(20000));
+    await p.evaluate(() => { const s = window.__mac.map.getSource('route'), real = s.setData.bind(s); window.__sets = 0; s.setData = d => { window.__sets++; return real(d); }; });
+    const f = await p.evaluate(async ([LAT, LON, M]) => { let n = 0, on = true; const tick = () => { n++; if (on) requestAnimationFrame(tick); }; requestAnimationFrame(tick); const t0 = performance.now();
+      for (let i = 1; i <= 5; i++) { window.__mac.onPos(LAT, LON + i * 20 / M, 8, Date.now() + i * 1000, 20); await new Promise(r => setTimeout(r, 1000)); } on = false; return Math.round(n / (performance.now() - t0) * 1000); }, [LAT, LON, M]);
+    check('20 km trip: the route line is never sent again while driving', await p.evaluate(() => window.__sets) === 0, f + ' pictures per second');
+    const lng = await p.evaluate(() => document.querySelector('.me').getBoundingClientRect().top); check('the arrow is on the screen', lng > 100 && lng < 760, Math.round(lng));
+    await ctx.close(); });
+  runs.push(async () => { const { p, ctx } = await open(); await p.waitForFunction(() => window.__mac && window.__mac.getMe()); await p.waitForTimeout(500);
+    const top = () => p.evaluate(() => Math.round(document.querySelector('#sheet').getBoundingClientRect().top)), rest = await top();
+    const h = await p.locator('#sheetHandle').boundingBox(), x = h.x + 80; await p.mouse.move(x, h.y + 14); await p.mouse.down(); await p.mouse.move(x, h.y - 60, { steps: 4 }); await p.mouse.move(x, h.y - 200, { steps: 4 });
+    const held = await top(); check('the panel follows the finger', Math.abs(rest - held - 214) < 24, rest + ' -> ' + held); await p.mouse.up(); await p.waitForTimeout(600);
+    check('and settles at full height', await top() === 126, await top()); await p.focus('#sheetHandle'); await p.keyboard.press('ArrowDown'); await p.waitForTimeout(500); check('the arrow keys move it too', await top() === rest, await top());
+    await p.click('#menuBtn'); await p.waitForTimeout(400); check('the menu opens', await p.evaluate(() => !document.querySelector('#drawer').inert && document.querySelector('#drawer').getBoundingClientRect().left === 0));
+    await p.mouse.move(250, 40); await p.mouse.down(); await p.mouse.move(150, 40, { steps: 4 }); await p.mouse.move(40, 40, { steps: 3 }); await p.mouse.up(); await p.waitForTimeout(500); check('a swipe closes it', await p.evaluate(() => document.querySelector('#drawer').inert)); await ctx.close(); });
   const next = async () => { while (runs.length) { const r = runs.shift(); try { await r(); } catch (e) { bad++; console.log('FAIL ' + e.message.split('\n')[0]); } } };
   await Promise.all([next(), next(), next(), next()]);
   await b.close(); srv.close();

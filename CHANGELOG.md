@@ -6,6 +6,7 @@ Newest first. Built from the git history and Zamoled's release notes. Entries fo
 
 ## Purrcast
 
+- **2.9.0**: Streak notifications: a gentle nudge at 8 pm on days you haven't opened the app yet (from day 2), and a one-time celebration at 7, 14, 30, 50 and 100 days. The widget service notification is trimmed down.
 - **2.8.0**: New weather cats: 23 reactions built from Google Noto cats (a standing cat in perfect weather, sunny patch, cosy rain, rainbow, breezy, windy, hazy, disaster, sleepy and more) replace the old weather faces on every card and widget. The festive looks carry over: Doomsday Week hood and mask, Christmas Week Santa hat. The hero cat stays on the streak card.
 - **2.7.0**: Festive 2026: a Doom Claus hero cat, Doomsday Week (14 to 20 Dec) and Christmas Week (21 to 27 Dec) with countdowns and a festive card, falling snow, the plain Noto cat paired with a Santa cat and Santa in Christmas Week. Three switches in Settings: Festive look, Doomsday Week, Falling snow. Ends 3 Jan 2027.
 - **2.6.0**: Seven new things: a commute rain check ("Rain at 5:30, leave early" before you set off), a UV safe-sun timeline, a moon phase card and widget, a weekly recap, a Quick Settings tile, a What to wear cat (also in the morning briefing) and Share this weather as a picture. Four new resizable widgets: Moon, UV today, What to wear and Weekly recap.
@@ -53,6 +54,9 @@ Newest first. Built from the git history and Zamoled's release notes. Entries fo
 
 ## Maps and Cats
 
+- **3.0.0** (not released yet): A full redesign. The bottom panel follows your finger and settles at three heights. The arrow glides along the road instead of jumping, and the road behind you fades. Own icons for places and turns, saved and recent places the moment you type, drive and walk times side by side, coffee, fuel and rest stops with the minutes they add. Fixes: navigation goes on after a stop, one clear way out of it, the map no longer waits for a slow server, Android Auto keeps its map style. Asks the new project address for updates first.
+- **2.11.0**: Android Auto uses a native map and native turn-by-turn guidance.
+- **2.10.0**: Android Auto: navigate on the car screen (sideloaded), with a natural voice that turns your music down while it speaks.
 - **2.9.1**: Fixes "Unexpected download address" when updating in the app (the repo moved to a new GitHub name). Install it by hand once.
 - **2.9.0**: The Cat Club block shows Purrcast's new weather cat for the weather Purrcast last saw, in the festive look of the day (Doomsday hood and mask, Christmas Santa hat). Needs Purrcast 2.8.0.
 - **2.8.0**: Festive 2026: Doom Claus hero cat, Doomsday Week and Christmas Week cards with countdowns, falling snow, festive route dots, a snowflake catch puff, a rare Doom Claus cat on Fri 18 Dec and a rare Santa cat on Fri 25 Dec. Three switches in Settings. Ends 3 Jan 2027.

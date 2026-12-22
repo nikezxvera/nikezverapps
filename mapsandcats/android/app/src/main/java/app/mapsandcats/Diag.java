@@ -75,6 +75,39 @@ final class Diag {
         }
     }
 
+    // ---- slow frames: counted on the phone, per screen, shown in the shared log. Nothing is sent anywhere. ----
+    private static final class Count { long all, slow; }
+    private static final java.util.Map<String, Count> COUNTS = new java.util.LinkedHashMap<>();
+    private static volatile String current = "home";
+
+    static void screen(String name) { current = name; }
+
+    static void watchFrames(android.app.Activity a) {
+        try {
+            android.os.HandlerThread t = new android.os.HandlerThread("frames"); t.start();
+            a.getWindow().addOnFrameMetricsAvailableListener((w, m, dropped) -> {
+                boolean slow = m.getMetric(android.view.FrameMetrics.TOTAL_DURATION) > 16_700_000L;
+                synchronized (COUNTS) {
+                    Count n = COUNTS.get(current);
+                    if (n == null) { n = new Count(); COUNTS.put(current, n); }
+                    n.all++; if (slow) n.slow++;
+                }
+            }, new android.os.Handler(t.getLooper()));
+        } catch (Throwable ignored) {
+        }
+    }
+
+    static String frames() {
+        StringBuilder b = new StringBuilder();
+        synchronized (COUNTS) {
+            for (java.util.Map.Entry<String, Count> e : COUNTS.entrySet()) {
+                Count n = e.getValue();
+                b.append(String.format(Locale.US, "frames %s %d, slow %d (%.1f%%)\n", e.getKey(), n.all, n.slow, n.all == 0 ? 0 : 100.0 * n.slow / n.all));
+            }
+        }
+        return b.toString();
+    }
+
     static String report(Context c, String appVersion) {
         init(c);
         StringBuilder b = new StringBuilder();
@@ -92,6 +125,7 @@ final class Diag {
             } catch (Throwable ignored) {
             }
         }
+        b.append(frames());
         b.append("---\n");
         try {
             synchronized (LOCK) {

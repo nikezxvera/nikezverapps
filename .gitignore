@@ -1,1 +1,6 @@
 .anchor/
+
+# Android build output
+mapsandcats/android/.gradle/
+mapsandcats/android/build/
+mapsandcats/android/app/build/

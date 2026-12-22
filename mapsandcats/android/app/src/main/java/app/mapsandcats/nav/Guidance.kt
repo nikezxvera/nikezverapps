@@ -70,6 +70,17 @@ class Guidance(val route: Route, private val foot: Boolean = false) {
         return Snap(b.idx, b.d, b.lat, b.lon, along)
     }
 
+    private var lastSeg = 0
+    private fun nearest(f: Fix, from: Int, to: Int): Double {
+        var best = Double.MAX_VALUE
+        for (i in from..to) {
+            val d = Geo.distToSeg(f.lat, f.lon, line[i][1], line[i][0], line[i + 1][1], line[i + 1][0])
+            if (d < best) { best = d; lastSeg = i }
+            if (best < 15) break
+        }
+        return best
+    }
+
     private fun headingAt(s: Snap): Double {
         var j = s.idx + 1
         while (j < line.size - 1 && cum[j] < s.along + 14) j++
@@ -118,12 +129,9 @@ class Guidance(val route: Route, private val foot: Boolean = false) {
         }
 
         // off-route: farther than max(60 m, 1.5x GPS accuracy) from the line for 3 good fixes in a row
-        var minD = Double.MAX_VALUE
-        for (i in 0 until line.size - 1) {
-            val d = Geo.distToSeg(f.lat, f.lon, line[i][1], line[i][0], line[i + 1][1], line[i + 1][0])
-            if (d < minD) minD = d
-            if (minD < 15) break
-        }
+        // The 40 pieces of road around the last place are looked at first; the whole line only when none of them is close.
+        var minD = nearest(f, max(0, lastSeg - 40), min(line.size - 2, lastSeg + 40))
+        if (minD > 60) minD = nearest(f, 0, line.size - 2)
         val lim = max(60.0, f.acc * 1.5)
         off = if (minD > lim && f.acc <= 100) off + 1 else 0
         val offRoute = off >= 3 && !arrived

@@ -57,6 +57,7 @@ class NativeCarMap(private val cc: CarContext) {
 
     private var following = true
     private var lastFix: Fix? = null
+    private var gapMs = 900                          // time between the last two fixes: the camera glides for exactly that long
     private var lastHeading = 0.0
     private var lastUpdate: Update? = null
     private var navigating = false
@@ -85,7 +86,11 @@ class NativeCarMap(private val cc: CarContext) {
                 v.getMapAsync { m ->
                     map = m
                     m.uiSettings.isCompassEnabled = false; m.uiSettings.isAttributionEnabled = false; m.uiSettings.isLogoEnabled = false
-                    m.setStyle(Style.Builder().fromUri("https://tiles.openfreemap.org/styles/dark")) { s -> style = s; setupLayers(s); render() }
+                    // the style kept from last time opens at once; without one it comes from the network
+                    val kept = CarStyle.kept(cc.applicationContext)
+                    val from = if (kept != null) Style.Builder().fromJson(kept) else Style.Builder().fromUri(CarStyle.URL)
+                    m.setStyle(from) { s -> style = s; setupLayers(s); render() }
+                    CarStyle.refresh(cc.applicationContext)
                 }
             }
         }
@@ -102,6 +107,7 @@ class NativeCarMap(private val cc: CarContext) {
 
     // ---- what to draw ----
     fun show(fix: Fix?, heading: Double, update: Update?, dest: NavSession.Dest?, navigating: Boolean) {
+        if (fix != null && fix !== lastFix) { lastFix?.let { gapMs = (fix.timeMs - it.timeMs).coerceIn(300L, 1500L).toInt() } }
         lastFix = fix; lastHeading = heading; lastUpdate = update; this.dest = dest; this.navigating = navigating
         render()
     }
@@ -146,7 +152,7 @@ class NativeCarMap(private val cc: CarContext) {
                 } else {
                     cam.zoom(max(m.cameraPosition.zoom, 15.0)).bearing(0.0).tilt(0.0).padding(0.0, 0.0, 0.0, 0.0)
                 }
-                m.easeCamera(CameraUpdateFactory.newCameraPosition(cam.build()), 900)
+                m.easeCamera(CameraUpdateFactory.newCameraPosition(cam.build()), gapMs, false)
             }
         }
     }

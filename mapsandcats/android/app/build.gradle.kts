@@ -5,11 +5,11 @@ plugins {
 
 android {
     namespace = "app.mapsandcats"
-    compileSdk = 34
+    compileSdk = 35
     defaultConfig {
         applicationId = "app.mapsandcats"
         minSdk = 24
-        targetSdk = 34
+        targetSdk = 35
         versionCode = 21
         versionName = "2.11.0"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }   // phones only: keeps the native map from bloating the APK

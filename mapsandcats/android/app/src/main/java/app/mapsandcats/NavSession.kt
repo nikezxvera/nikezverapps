@@ -33,6 +33,8 @@ class NavSession(private val ctx: Context, private val listener: Listener) : Loc
     private var lastReroute = 0L
     private var rerouting = false
     private var pendingGo: Dest? = null
+    private val arrivalEnd = Runnable { endTrip() }   // "You have arrived" stays up for a moment; a new trip cancels it
+    private var request = 0                            // only the newest search may change the trip
     private var started = false
 
     var fix: Fix? = null; private set
@@ -67,15 +69,16 @@ class NavSession(private val ctx: Context, private val listener: Listener) : Loc
         val d = Dest(lat, lon, name.ifBlank { "Destination" })
         val f = fix
         if (f == null) { pendingGo = d; searching = true; listener.onMessage("Waiting for GPS…"); listener.onChange(); return }
-        pendingGo = null; searching = true; endTrip(silent = true)
+        pendingGo = null; endTrip(silent = true); searching = true
         dest = d
+        val mine = ++request
         listener.onChange()
         net.execute {
             try {
                 val r = Osrm.route(Env.osrm(ctx), f.lat, f.lon, d.lat, d.lon, Env.avoidHighways(ctx))
-                main.post { begin(r, d) }
+                main.post { if (mine == request) begin(r, d) }
             } catch (e: Exception) {
-                main.post { searching = false; dest = null; listener.onMessage("No route found to ${d.name}."); listener.onChange() }
+                main.post { if (mine == request) { searching = false; dest = null; listener.onMessage("No route found to ${d.name}."); listener.onChange() } }
             }
         }
     }
@@ -91,6 +94,7 @@ class NavSession(private val ctx: Context, private val listener: Listener) : Loc
     }
 
     fun endTrip(silent: Boolean = false) {
+        main.removeCallbacks(arrivalEnd); request++; pendingGo = null
         guidance = null; update = null; route = null; dest = null; searching = false
         if (!silent) { Speaker.get(ctx).stop(); listener.onChange() }
     }
@@ -110,7 +114,7 @@ class NavSession(private val ctx: Context, private val listener: Listener) : Loc
         if (g != null) {
             val u = g.onFix(f); update = u
             if (u.say.isNotEmpty()) speak(u.say.joinToString(" "))
-            if (u.arrived) { main.postDelayed({ endTrip() }, 4000); guidance = null }
+            if (u.arrived) { main.removeCallbacks(arrivalEnd); main.postDelayed(arrivalEnd, 4000); guidance = null }
             else if (u.offRoute) reroute(f)
         }
         listener.onChange()

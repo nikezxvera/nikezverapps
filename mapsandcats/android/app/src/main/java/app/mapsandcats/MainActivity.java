@@ -9,8 +9,13 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
+import android.widget.FrameLayout;
+import android.window.OnBackInvokedDispatcher;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.Locale;
@@ -29,6 +34,9 @@ public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private static final int REQ_LOC = 7, REQ_NOTIF = 8;
     private WebView web;
+    private FrameLayout root;
+    private volatile String screen = "home";           // what the page shows: home, route, drive or quest
+    private int insetTop, insetBottom, insetLeft, insetRight;
     private String pendingOrigin;
     private GeolocationPermissions.Callback pendingCb;
 
@@ -51,7 +59,7 @@ public class MainActivity extends Activity {
             }).start();
         }
         private void report(String text) {
-            runOnUiThread(() -> web.evaluateJavascript("window.__updProgress && window.__updProgress(" + JSONObject.quote(text) + ")", null));
+            js("window.__updProgress && window.__updProgress(" + JSONObject.quote(text) + ")");
         }
     }
     /** Exposed to the page as window.AndroidWeb: fetches a public web page for the place search (the page itself cannot, CORS). */
@@ -79,7 +87,7 @@ public class MainActivity extends Activity {
                     }
                 } catch (Exception e) { status = 0; }
                 final int st = status; final String fu = finalUrl, bd = body;
-                runOnUiThread(() -> web.evaluateJavascript("window.__webGot && window.__webGot(" + JSONObject.quote(id) + "," + st + "," + JSONObject.quote(fu) + "," + JSONObject.quote(bd) + ")", null));
+                js("window.__webGot && window.__webGot(" + JSONObject.quote(id) + "," + st + "," + JSONObject.quote(fu) + "," + JSONObject.quote(bd) + ")");
             }).start();
         }
     }
@@ -104,6 +112,8 @@ public class MainActivity extends Activity {
     };
     private String pendingPlace = "";
     private String pendingBody;
+    /** Runs a line in the page, from any thread, if there is a page. */
+    private void js(String code) { runOnUiThread(() -> { if (web != null) web.evaluateJavascript(code, null); }); }
     private void toast(String s) { runOnUiThread(() -> android.widget.Toast.makeText(this, s, android.widget.Toast.LENGTH_LONG).show()); }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
@@ -117,7 +127,7 @@ public class MainActivity extends Activity {
                 java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); byte[] buf = new byte[8192]; int n, total = 0;
                 while ((n = in.read(buf)) > 0 && total < 1000000) { o.write(buf, 0, n); total += n; }
                 final String text = o.toString("UTF-8");
-                runOnUiThread(() -> web.evaluateJavascript("window.__macFilePicked && window.__macFilePicked(" + JSONObject.quote(text) + ")", null));
+                js("window.__macFilePicked && window.__macFilePicked(" + JSONObject.quote(text) + ")");
             } catch (Exception e) { toast("Couldn't open that file."); }
         }
     }
@@ -190,6 +200,12 @@ public class MainActivity extends Activity {
                 else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             });
         }
+        /** What the page shows now. While driving or on a Quest walk the page keeps running with the screen off. */
+        @JavascriptInterface public void setScreen(String name) { screen = name == null ? "home" : name; Diag.screen(screen); }
+        /** Dark bar icons on the light theme, light ones on black. */
+        @JavascriptInterface public void setLightBars(boolean light) { runOnUiThread(() -> lightBars(light)); }
+        /** Bar sizes in CSS pixels: top,right,bottom,left. The page asks once; later changes are pushed. */
+        @JavascriptInterface public String insets() { return insetText(); }
         @JavascriptInterface public String takePlace() { String p = pendingPlace; pendingPlace = ""; return p; }
         /** {"purrcast":{"installed":true,"version":"1.0.15","stat":"5 day streak"}, ...} */
         @JavascriptInterface public String siblings() {
@@ -253,9 +269,73 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         Diag.init(this);
         Diag.log(this, "start", "shell " + Build.VERSION.RELEASE + " " + Build.MODEL);
+        Diag.watchFrames(this);
+        edgeToEdge();
+        root = new FrameLayout(this);
+        root.setBackgroundColor(0xFF000000);
+        setContentView(root);
+        root.setOnApplyWindowInsetsListener((v, in) -> onInsets(in));
+        speaker = Speaker.get(this);
+        if (Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
+        captureLink(getIntent());
+        openPage();
+    }
+
+    /** The page draws behind the bars; it keeps its own distance with the sizes from {@link #insetText}. */
+    @SuppressWarnings("deprecation")
+    private void edgeToEdge() {
+        getWindow().setStatusBarColor(0);
+        getWindow().setNavigationBarColor(0);
+        if (Build.VERSION.SDK_INT >= 29) { getWindow().setNavigationBarContrastEnforced(false); getWindow().setStatusBarContrastEnforced(false); }
+        if (Build.VERSION.SDK_INT >= 30) getWindow().setDecorFitsSystemWindows(false);
+        else getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(lp);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void lightBars(boolean light) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            int f = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            android.view.WindowInsetsController c = getWindow().getInsetsController();
+            if (c != null) c.setSystemBarsAppearance(light ? f : 0, f);
+        } else {
+            View d = getWindow().getDecorView(); int f = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | (Build.VERSION.SDK_INT >= 26 ? View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
+            d.setSystemUiVisibility(light ? d.getSystemUiVisibility() | f : d.getSystemUiVisibility() & ~f);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private WindowInsets onInsets(WindowInsets in) {
+        int ime = 0;
+        if (Build.VERSION.SDK_INT >= 30) {
+            android.graphics.Insets b = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            insetTop = b.top; insetRight = b.right; insetBottom = b.bottom; insetLeft = b.left;
+            ime = in.getInsets(WindowInsets.Type.ime()).bottom;
+        } else {
+            insetTop = in.getSystemWindowInsetTop(); insetRight = in.getSystemWindowInsetRight(); insetLeft = in.getSystemWindowInsetLeft(); insetBottom = in.getStableInsetBottom();
+            if (in.getSystemWindowInsetBottom() > insetBottom) ime = in.getSystemWindowInsetBottom();
+        }
+        // the keyboard makes the page shorter, as before
+        if (ime > 0) insetBottom = 0;
+        root.setPadding(0, 0, 0, ime);
+        if (web != null) web.evaluateJavascript("window.__macInsets && window.__macInsets('" + insetText() + "')", null);
+        return in;
+    }
+
+    private String insetText() {
+        float d = getResources().getDisplayMetrics().density;
+        return String.format(Locale.US, "%.1f,%.1f,%.1f,%.1f", insetTop / d, insetRight / d, insetBottom / d, insetLeft / d);
+    }
+
+    /** Builds the page. Runs again when Android closes the page's own process (low memory or a crash). */
+    private void openPage() {
         web = new WebView(this);
         web.setBackgroundColor(0xFF000000);
-        setContentView(web);
+        root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -274,7 +354,14 @@ public class MainActivity extends Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 if (HOST.equals(r.getUrl().getHost())) return false;
-                startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); // external links leave the app
+                try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (Exception e) { toast("No app found to open that link."); } // external links leave the app
+                return true;
+            }
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail detail) {
+                Diag.log(MainActivity.this, "page-gone", Build.VERSION.SDK_INT >= 26 && detail.didCrash() ? "crashed" : "closed by Android");
+                root.removeView(v);
+                v.destroy();
+                if (v == web) { web = null; screen = "home"; if (!isFinishing() && !isDestroyed()) openPage(); }
                 return true;
             }
         });
@@ -288,14 +375,12 @@ public class MainActivity extends Activity {
                 }
             }
         });
-        speaker = Speaker.get(this);
         web.addJavascriptInterface(new TtsBridge(), "AndroidTTS");
         web.addJavascriptInterface(new AppsBridge(), "AndroidApps");
         web.addJavascriptInterface(new UpdateBridge(), "AndroidUpdater");
         web.addJavascriptInterface(new TrioBridge(), "AndroidTrio");
         web.addJavascriptInterface(new WebBridge(), "AndroidWeb");
         web.addJavascriptInterface(new CommuteBridge(), "AndroidCommute");
-        captureLink(getIntent());
         web.loadUrl("https://" + HOST + "/index.html");
     }
 
@@ -308,13 +393,30 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean running() { return "drive".equals(screen) || "quest".equals(screen); }
+
+    @Override protected void onPause() {
+        super.onPause();
+        if (web != null && !running()) web.onPause();     // the voice and the walk go on with the screen off; anything else rests
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (web != null) web.onResume();
+    }
+
     @Override protected void onDestroy() {
         if (speaker != null) speaker.stop();
+        if (web != null) { root.removeView(web); web.destroy(); web = null; }
         super.onDestroy();
     }
 
-    @Override public void onBackPressed() {
-        // Let the web app close its own drawer/route first.
+    @SuppressWarnings("deprecation")
+    @Override public void onBackPressed() { goBack(); }
+
+    /** The page closes its own drawer, panel or route first; with nothing left to close the app closes. */
+    private void goBack() {
+        if (web == null) { finish(); return; }
         web.evaluateJavascript("window.__macBack ? window.__macBack() : false", v -> {
             if (!"true".equals(v)) finish();
         });

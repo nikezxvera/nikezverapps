@@ -1374,7 +1374,7 @@ public final class Cards {
         float top = h >= 100 ? subBase + 7 : pad + tsz;
         float cell = 1.3f;
         float timeY = top + 5;
-        float iconY = timeY + r.pixH(cell) + 4;
+        float iconY = timeY + r.pixH(cell) + (h >= 130 ? 9 : 4);   // the moon and the clouds stick out of the top of their box
         float room = h - iconY - pad - 30;
         float isz = clamp(Math.min(room, cw - 12), 16, 32);
         float real = r.iconSize(isz);

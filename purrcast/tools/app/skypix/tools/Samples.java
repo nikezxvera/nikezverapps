@@ -7,12 +7,12 @@ import app.skypix.core.Units;
 import app.skypix.core.Weather;
 
 /** Synthetic-but-plausible data so every widget can be rendered and inspected off-device. */
-final class Samples {
+public final class Samples {
     private Samples() {}
 
     static final int OFF = -5 * 3600;
 
-    static Place place() {
+    public static Place place() {
         Place p = new Place();
         p.lat = 40.7128;
         p.lon = -74.0060;
@@ -29,7 +29,7 @@ final class Samples {
     }
 
     /** scenario: clear, night, rain, storm, snow, cloudy, fog, partly */
-    static Cards.Data data(String scenario, boolean fahrenheit, boolean h24) {
+    public static Cards.Data data(String scenario, boolean fahrenheit, boolean h24) {
         String nowIso = scenario.equals("night") ? "2026-11-15T22:30" : "2026-11-15T15:30";
         long now = Fmt.parseLocal(nowIso, OFF);
         Cards.Data d = new Cards.Data();

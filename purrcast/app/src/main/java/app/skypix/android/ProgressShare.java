@@ -107,19 +107,20 @@ final class ProgressShare {
     }
 
     /** A 1080 x 1350 black card: the app, the date, and the code in big mono type. */
-    static Bitmap card(String code, String savedOn) {
+    static Bitmap card(Context c, String code, String savedOn) {
         Bitmap b = Bitmap.createBitmap(1080, 1350, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
         cv.drawColor(0xFF000000);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setColor(0xFF3DF5D0);
         p.setTextSize(64);
-        p.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
+        p.setTypeface(Kit.display(c));
         cv.drawText(NAME + " progress", 80, 190, p);
         p.setColor(0xFFAEAEB8);
         p.setTextSize(36);
-        p.setTypeface(Typeface.MONOSPACE);
+        p.setTypeface(Kit.face(c, false));
         cv.drawText("Saved " + savedOn, 80, 250, p);
+        p.setTypeface(Typeface.MONOSPACE);
         p.setColor(0xFFF4F4F6);
         p.setTextSize(58);
         String[] groups = code.split("-");
@@ -140,7 +141,7 @@ final class ProgressShare {
         if (line.length() > 0) cv.drawText(line.toString(), 80, y, p);
         p.setColor(0xFFAEAEB8);
         p.setTextSize(38);
-        p.setTypeface(Typeface.DEFAULT);
+        p.setTypeface(Kit.face(c, false));
         cv.drawText("Keep this safe. Paste it into", 80, 1120, p);
         cv.drawText("Restore progress to get your streak back.", 80, 1172, p);
         return b;
@@ -150,7 +151,7 @@ final class ProgressShare {
         if (Build.VERSION.SDK_INT < 29) { noApp(a); return; }
         try {
             String day = new SimpleDateFormat("d MMM yyyy", Locale.US).format(new Date());
-            Bitmap b = card(code, day);
+            Bitmap b = card(a, code, day);
             ContentValues v = new ContentValues();
             v.put(MediaStore.Images.Media.DISPLAY_NAME, "purrcast-progress-" + new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()) + ".png");
             v.put(MediaStore.Images.Media.MIME_TYPE, "image/png");

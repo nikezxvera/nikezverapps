@@ -18,7 +18,6 @@ import app.skypix.core.Fmt;
 import app.skypix.core.Icon;
 import app.skypix.core.Insights;
 import app.skypix.core.Outfit;
-import app.skypix.core.Sky;
 import app.skypix.core.Tip;
 import app.skypix.core.Weather;
 import app.skypix.core.Wmo;
@@ -74,17 +73,17 @@ final class TodayPage implements Page {
         logo.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
         logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         logo.setClipToOutline(true);
-        final int r = Ui.dp(a, 15);
+        final int r = Ui.dp(a, 13);
         logo.setOutlineProvider(new android.view.ViewOutlineProvider() {
             @Override public void getOutline(View v, android.graphics.Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r); }
         });
-        head.addView(logo, new LinearLayout.LayoutParams(Ui.dp(a, 52), Ui.dp(a, 52)));
+        head.addView(logo, new LinearLayout.LayoutParams(Ui.dp(a, 44), Ui.dp(a, 44)));
         LinearLayout titles = Kit.column(a);
-        TextView title = Kit.head(a, "Purrcast", 32, Ui.onSurface(a));
+        TextView title = Kit.head(a, "Purrcast", 23, Ui.onSurface(a));
         if (android.os.Build.VERSION.SDK_INT >= 28) title.setAccessibilityHeading(true);
         title.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { tapTitle(); } });
         titles.addView(title);
-        status = Kit.mono(a, "", 14, Ui.onSurfaceVar(a));
+        status = Kit.mono(a, "", 13, Ui.onSurfaceVar(a));
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         titles.addView(status, Kit.lp(a, -1, -2, 3));
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -97,7 +96,7 @@ final class TodayPage implements Page {
                 a.refreshNow();
             }
         });
-        head.addView(refresh, new LinearLayout.LayoutParams(Ui.dp(a, 52), Ui.dp(a, 52)));
+        head.addView(refresh, new LinearLayout.LayoutParams(Ui.dp(a, 48), Ui.dp(a, 48)));
         col.addView(head, Kit.lp(a, -1, -2, 0));
 
         banners = Kit.column(a);
@@ -129,7 +128,7 @@ final class TodayPage implements Page {
 
         // next hours
         hoursCard = Kit.card(a, 0, 0, 18, 0, 14);
-        TextView ht = Kit.head(a, "Next hours", 21, Kit.WHITE);
+        TextView ht = Kit.head(a, "Next hours", 17, Kit.WHITE);
         heading(ht);
         ht.setPadding(Ui.dp(a, 20), 0, Ui.dp(a, 20), Ui.dp(a, 10));
         hoursCard.addView(ht);
@@ -149,11 +148,11 @@ final class TodayPage implements Page {
         wearCat = new Kit.GlyphView(a);
         wear.addView(wearCat, new LinearLayout.LayoutParams(Ui.dp(a, 88), Ui.dp(a, 88)));
         LinearLayout wt = Kit.column(a);
-        wt.addView(Kit.body(a, "What to wear", 14, false, Kit.WHITE));
-        wearTitle = Kit.head(a, "", 23, Kit.WHITE);
+        wt.addView(Kit.body(a, "What to wear", 13, false, Kit.WHITE));
+        wearTitle = Kit.head(a, "", 18, Kit.WHITE);
         heading(wearTitle);
         wt.addView(wearTitle, Kit.lp(a, -1, -2, 2));
-        wearText = Kit.body(a, "", 15, false, Kit.WHITE);
+        wearText = Kit.body(a, "", 14, false, Kit.WHITE);
         wt.addView(wearText, Kit.lp(a, -1, -2, 4));
         LinearLayout.LayoutParams wp = new LinearLayout.LayoutParams(0, -2, 1f);
         wp.leftMargin = Ui.dp(a, 16);
@@ -162,7 +161,7 @@ final class TodayPage implements Page {
 
         // next days
         daysCard = Kit.card(a, 0, 20, 18, 20, 10);
-        TextView dt = Kit.head(a, "Next days", 21, Kit.WHITE);
+        TextView dt = Kit.head(a, "Next days", 17, Kit.WHITE);
         heading(dt);
         daysCard.addView(dt, Kit.lp(a, -1, -2, 0));
         days = Kit.column(a);
@@ -170,7 +169,7 @@ final class TodayPage implements Page {
         col.addView(daysCard, Kit.lp(a, -1, -2, 12));
 
         // everything else
-        moreTitle = Kit.head(a, "More about today", 21, Ui.primary(a));
+        moreTitle = Kit.head(a, "More about today", 17, Ui.primary(a));
         heading(moreTitle);
         moreTitle.setPadding(Ui.dp(a, 4), 0, 0, 0);
         col.addView(moreTitle, Kit.lp(a, -1, -2, 24));
@@ -180,10 +179,10 @@ final class TodayPage implements Page {
         col.addView(moreCards, Kit.lp(a, -1, -2, 0));
         share = Kit.button(a, "Share this weather", false, new View.OnClickListener() { @Override public void onClick(View v) { WeatherShare.share(a); } });
         col.addView(share, Kit.lp(a, -1, -2, 16));
-        col.addView(Kit.body(a, "Weather and air: Open-Meteo.com. Place names: \u00a9 OpenStreetMap contributors.", 14, false, Ui.onSurfaceVar(a)), Kit.lp(a, -1, -2, 20));
+        col.addView(Kit.body(a, "Weather and air: Open-Meteo.com. Place names: \u00a9 OpenStreetMap contributors.", 13, false, Ui.onSurfaceVar(a)), Kit.lp(a, -1, -2, 20));
 
         scroll.setOnScrollChangeListener(new View.OnScrollChangeListener() {
-            @Override public void onScrollChange(View v, int x, int y, int ox, int oy) { sky.run(visible && y < sky.getBottom()); }
+            @Override public void onScrollChange(View v, int x, int y, int ox, int oy) { sky.run(visible && y < sky.getBottom()); liven(); }
         });
     }
 
@@ -203,6 +202,13 @@ final class TodayPage implements Page {
     @Override public void visible(boolean on) {
         visible = on;
         sky.run(on && scroll.getScrollY() < Math.max(1, sky.getBottom()));
+        liven();
+    }
+
+    /** The Captain's cape only moves while you can see it. */
+    private void liven() {
+        int y = scroll.getScrollY();
+        streak.run(visible && streak.getBottom() > y && (scroll.getHeight() == 0 || streak.getTop() < y + scroll.getHeight()));
     }
 
     @Override public void tick(long now) {
@@ -236,7 +242,7 @@ final class TodayPage implements Page {
         Kit.text(status, a.statusLine());
         fillBanners();
         fillFestive(d);
-        streak.bind();
+        streak.bind(d);
         int ready = Store.rewardReady(a);
         Kit.show(reward, ready > 0);
         if (ready > 0) Kit.text(reward, "Claim your day " + ready + " wallpaper");
@@ -251,9 +257,9 @@ final class TodayPage implements Page {
     private void fillWeather(final Cards.Data d) {
         final Weather w = d.weather;
         Weather.Now n = w.now(d.nowSec);
-        int color = Sky.color(n.code, n.isDay);
-        sky.bind(d);
+        sky.bind(d, a.shownPlace().length() > 0);
 
+        int color = sky.color();
         List<Insights.Insight> notes = Insights.compute(w, d.units, d.nowSec);
         tip.set(Tip.of(w, d.units, d.nowSec));
 
@@ -350,10 +356,10 @@ final class TodayPage implements Page {
         banners.removeAllViews();
         for (final MainActivity.Banner b : all) {
             LinearLayout box = Kit.card(a, Ui.primaryContainer(a), 20, 18, 20, 18);
-            TextView t = Kit.head(a, b.title, 21, Ui.onPrimaryContainer(a));
+            TextView t = Kit.head(a, b.title, 17, Ui.onPrimaryContainer(a));
             heading(t);
             box.addView(t);
-            box.addView(Kit.body(a, b.body, 15, false, Ui.onPrimaryContainer(a)), Kit.lp(a, -1, -2, 6));
+            box.addView(Kit.body(a, b.body, 14, false, Ui.onPrimaryContainer(a)), Kit.lp(a, -1, -2, 6));
             box.addView(Kit.button(a, b.button, true, b.action), Kit.lp(a, -2, -2, 14));
             banners.addView(box, Kit.lp(a, -1, -2, 6));
         }
@@ -378,13 +384,13 @@ final class TodayPage implements Page {
 
         TipRow(Context c) {
             super(c);
-            setBackground(Kit.round(c, Ui.container(c), 24));
+            setBackground(Kit.round(c, Ui.container(c), 28));
             setPadding(Ui.dp(c, 18), Ui.dp(c, 14), Ui.dp(c, 18), Ui.dp(c, 14));
             cat = new Kit.GlyphView(c);
             addView(cat, new LayoutParams(Ui.dp(c, 44), Ui.dp(c, 44)));
             LinearLayout t = Kit.column(c);
-            title = Kit.body(c, "", 16, true, Ui.onSurface(c));
-            detail = Kit.mono(c, "", 14, Ui.onSurfaceVar(c));
+            title = Kit.body(c, "", 15, true, Ui.onSurface(c));
+            detail = Kit.mono(c, "", 13, Ui.onSurfaceVar(c));
             t.addView(title);
             t.addView(detail, Kit.lp(c, -1, -2, 3));
             LayoutParams p = new LayoutParams(0, -2, 1f);
@@ -415,16 +421,15 @@ final class TodayPage implements Page {
             setGravity(Gravity.CENTER_HORIZONTAL);
             setPadding(0, Ui.dp(c, 8), 0, Ui.dp(c, 8));
             setMinimumWidth(Math.round(Ui.dp(c, 62) * Kit.fontScale(c)));
-            hour = Kit.mono(c, "", 14, Kit.WHITE);
-            hour.setSingleLine(true);
+            hour = Kit.mono(c, "", 13, Kit.WHITE);
+            hour.setMaxLines(1);
             hour.setGravity(Gravity.CENTER_HORIZONTAL);
             addView(hour);
             cat = new Kit.GlyphView(c);
             LayoutParams p = new LayoutParams(Ui.dp(c, 40), Ui.dp(c, 40));
             p.topMargin = p.bottomMargin = Ui.dp(c, 5);
             addView(cat, p);
-            temp = Kit.body(c, "", 16, true, Kit.WHITE);
-            temp.setTypeface(AndroidGfx.typeface(700));
+            temp = Kit.body(c, "", 15, true, Kit.WHITE);
             temp.setGravity(Gravity.CENTER_HORIZONTAL);
             addView(temp);
             setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { showHour(at); } });
@@ -457,14 +462,14 @@ final class TodayPage implements Page {
             super(c);
             float k = Kit.fontScale(c);
             setMinimumHeight(Ui.dp(c, 48));
-            day = Kit.body(c, "", 16, true, Kit.WHITE);
+            day = Kit.body(c, "", 15, true, Kit.WHITE);
             day.setSingleLine(true);
             addView(day, new LayoutParams(Math.round(Ui.dp(c, 52) * k), -2));
             cat = new Kit.GlyphView(c);
             LayoutParams p = new LayoutParams(Ui.dp(c, 34), Ui.dp(c, 34));
             p.leftMargin = Ui.dp(c, 10);
             addView(cat, p);
-            lo = Kit.body(c, "", 16, false, Kit.WHITE);
+            lo = Kit.body(c, "", 15, false, Kit.WHITE);
             lo.setGravity(Gravity.END);
             LayoutParams q = new LayoutParams(Math.round(Ui.dp(c, 34) * k), -2);
             q.leftMargin = Ui.dp(c, 10);
@@ -473,8 +478,7 @@ final class TodayPage implements Page {
             LayoutParams b = new LayoutParams(0, Ui.dp(c, 6), 1f);
             b.leftMargin = b.rightMargin = Ui.dp(c, 10);
             addView(bar, b);
-            hi = Kit.body(c, "", 16, true, Kit.WHITE);
-            hi.setTypeface(AndroidGfx.typeface(700));
+            hi = Kit.body(c, "", 15, true, Kit.WHITE);
             addView(hi, new LayoutParams(Math.round(Ui.dp(c, 34) * k), -2));
             setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { showDay(at); } });
         }
@@ -516,7 +520,7 @@ final class TodayPage implements Page {
         }
     }
 
-    /** 52dp round button whose arrow makes a full turn on a tap and keeps turning while the sky is being checked. */
+    /** 48dp round button whose arrow makes a full turn on a tap and keeps turning while the sky is being checked. */
     private static final class RefreshButton extends android.widget.FrameLayout {
         private final View arrow;
         private boolean busy, turning;
@@ -566,8 +570,8 @@ final class TodayPage implements Page {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(Ui.dp(a, 48));
-        row.addView(Kit.body(a, name, 16, false, Ui.onSurfaceVar(a)), new LinearLayout.LayoutParams(0, -2, 1f));
-        row.addView(Kit.body(a, value, 16, true, Ui.onSurface(a)));
+        row.addView(Kit.body(a, name, 15, false, Ui.onSurfaceVar(a)), new LinearLayout.LayoutParams(0, -2, 1f));
+        row.addView(Kit.body(a, value, 15, true, Ui.onSurface(a)));
         box.addView(row, new LinearLayout.LayoutParams(-1, -2));
     }
 

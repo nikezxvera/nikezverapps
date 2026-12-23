@@ -42,7 +42,7 @@ final class Sheets {
     static void time(final MainActivity a, String title, int minuteOfDay, final boolean minutes, final Pick done) {
         final int[] now = {minuteOfDay};
         LinearLayout box = Kit.column(a);
-        final TextView big = Kit.head(a, clock(a, now[0]), 52, Ui.onSurface(a));
+        final TextView big = Kit.head(a, clock(a, now[0]), 44, Ui.onSurface(a));
         big.setGravity(Gravity.CENTER);
         big.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         box.addView(big, Kit.lp(a, -1, -2, 4));
@@ -60,7 +60,7 @@ final class Sheets {
     private static void stepper(final MainActivity a, LinearLayout box, String name, final int step, final int[] now, final TextView big) {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.addView(Kit.body(a, name, 16, true, Ui.onSurface(a)), new LinearLayout.LayoutParams(0, -2, 1f));
+        row.addView(Kit.body(a, name, 15, true, Ui.onSurface(a)), new LinearLayout.LayoutParams(0, -2, 1f));
         String low = name.toLowerCase(Locale.ENGLISH);
         for (final int dir : new int[]{-1, 1}) {
             TextView b = Kit.button(a, dir < 0 ? "\u2212" : "+", false, new View.OnClickListener() {
@@ -126,7 +126,7 @@ final class Sheets {
         e.setTextSize(16);
         e.setTextColor(Ui.onSurface(c));
         e.setHintTextColor(Ui.onSurfaceVar(c));
-        e.setTypeface(AndroidGfx.typeface(400));
+        e.setTypeface(Kit.face(c, false));
         e.setMinHeight(Ui.dp(c, 52));
         e.setPadding(Ui.dp(c, 16), Ui.dp(c, 12), Ui.dp(c, 16), Ui.dp(c, 12));
         android.graphics.drawable.GradientDrawable d = Kit.round(c, Ui.bg(c), 20);
@@ -136,7 +136,7 @@ final class Sheets {
     }
 
     private static TextView label(Context c, String s, EditText field) {
-        TextView t = Kit.body(c, s, 15, false, Ui.onSurfaceVar(c));
+        TextView t = Kit.body(c, s, 14, false, Ui.onSurfaceVar(c));
         field.setId(View.generateViewId());
         t.setLabelFor(field.getId());
         return t;
@@ -163,7 +163,7 @@ final class Sheets {
         q.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         box.addView(label(a, "City or town", q));
         box.addView(q, Kit.lp(a, -1, -2, 6));
-        final TextView note = Kit.body(a, "", 15, false, Ui.onSurfaceVar(a));
+        final TextView note = Kit.body(a, "", 14, false, Ui.onSurfaceVar(a));
         note.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         note.setMinHeight(Ui.dp(a, 24));
         box.addView(note, Kit.lp(a, -1, -2, 10));
@@ -252,8 +252,8 @@ final class Sheets {
         Kit.Tap t = new Kit.Tap(c);
         t.setMinimumHeight(Ui.dp(c, 58));
         LinearLayout text = Kit.column(c);
-        text.addView(Kit.body(c, title, 16, true, Ui.onSurface(c)));
-        text.addView(Kit.mono(c, sub, 14, Ui.onSurfaceVar(c)), Kit.lp(c, -1, -2, 2));
+        text.addView(Kit.body(c, title, 15, true, Ui.onSurface(c)));
+        text.addView(Kit.mono(c, sub, 13, Ui.onSurfaceVar(c)), Kit.lp(c, -1, -2, 2));
         text.setPadding(0, Ui.dp(c, 8), 0, Ui.dp(c, 8));
         t.addView(text, new LinearLayout.LayoutParams(0, -2, 1f));
         t.setOnClickListener(l);
@@ -293,6 +293,7 @@ final class Sheets {
         // break the long code between its groups, never inside one (copy and share use the code itself)
         int cut = code.length() > 24 ? code.indexOf('-', code.length() / 2) + 1 : 0;
         TextView t = Kit.mono(a, cut > 0 ? code.substring(0, cut) + "\n" + code.substring(cut) : code, code.length() > 24 ? 18 : 22, Ui.violet(a));
+        t.setTypeface(android.graphics.Typeface.MONOSPACE);   // a code is copied by eye: every letter the same width
         t.setGravity(Gravity.CENTER);
         t.setContentDescription(code);
         t.setLineSpacing(0, 1.3f);
@@ -347,7 +348,7 @@ final class Sheets {
         e.setTypeface(android.graphics.Typeface.MONOSPACE);
         box.addView(label(a, "Paste your code", e));
         box.addView(e, Kit.lp(a, -1, -2, 6));
-        final TextView wrong = Kit.body(a, "", 15, true, Ui.isDark(a) ? 0xFFFF9E9E : 0xFFA11212);
+        final TextView wrong = Kit.body(a, "", 14, true, Ui.isDark(a) ? 0xFFFF9E9E : 0xFFA11212);
         wrong.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         wrong.setVisibility(View.GONE);
         box.addView(wrong, Kit.lp(a, -1, -2, 8));
@@ -390,8 +391,8 @@ final class Sheets {
         LinearLayout box = Kit.column(a);
         int best = Store.bestStreak(a);
         String shield = Store.shieldLine(a);
-        box.addView(Kit.head(a, Store.streak(a) + " day streak", 23, Ui.violet(a)));
-        box.addView(Kit.mono(a, "Best " + best + (best == 1 ? " day" : " days") + (shield.length() > 0 ? " \u00b7 " + shield : ""), 14, Ui.onSurfaceVar(a)), Kit.lp(a, -1, -2, 4));
+        box.addView(Kit.head(a, Store.streak(a) + " day streak", 18, Ui.violet(a)));
+        box.addView(Kit.mono(a, "Best " + best + (best == 1 ? " day" : " days") + (shield.length() > 0 ? " \u00b7 " + shield : ""), 13, Ui.onSurfaceVar(a)), Kit.lp(a, -1, -2, 4));
         LinearLayout week = new LinearLayout(a);
         week.setGravity(Gravity.CENTER);
         long mask = Store.streakMask(a), today = Store.dayNumber();
@@ -406,7 +407,7 @@ final class Sheets {
             android.graphics.drawable.GradientDrawable d = Kit.round(a, on ? Ui.violet(a) : Ui.isDark(a) ? 0xFF2A2438 : 0xFFE6DEF5, 8);
             dot.setBackground(d);
             c.addView(dot, new LinearLayout.LayoutParams(Ui.dp(a, 16), Ui.dp(a, 16)));
-            c.addView(Kit.mono(a, full[dow].substring(0, 1), 14, back == 0 ? Ui.onSurface(a) : Ui.onSurfaceVar(a)), Kit.lp(a, -2, -2, 6));
+            c.addView(Kit.mono(a, full[dow].substring(0, 1), 13, back == 0 ? Ui.onSurface(a) : Ui.onSurfaceVar(a)), Kit.lp(a, -2, -2, 6));
             week.addView(c, new LinearLayout.LayoutParams(0, -2, 1f));
             if (on) said.append(full[dow]).append(", ");
         }
@@ -421,7 +422,7 @@ final class Sheets {
                 {"Rewards", "Every 10 days of streak earns a special wallpaper in Zamoled. A button appears on Today when one is ready; tap it and Zamoled opens it, ready to save. Your best streak counts, so a missed day never takes a reward away."},
                 {"Festive weeks, 4 Dec to 3 Jan", "Only your phone's date decides, nothing is downloaded. From 4 Dec the hero cat wears a Doom Claus look and a festive card shows on Today, with snow. Doomsday Week (14 to 20 Dec) goes teal and iron, with a countdown to Friday 18 and no snow. Christmas Week (21 to 27 Dec) brings a Santa-hat hero cat, a countdown to Friday 25, and your weather cat together with Santa cat. The hero cat only shows once all three apps are installed. Settings has a switch for each part."}};
         for (String[] p : parts) {
-            box.addView(Kit.head(a, p[0], 21, Ui.primary(a)), Kit.lp(a, -1, -2, 22));
+            box.addView(Kit.head(a, p[0], 17, Ui.primary(a)), Kit.lp(a, -1, -2, 22));
             box.addView(SheetView.words(a, p[1]), Kit.lp(a, -1, -2, 6));
         }
         SheetView.open(a, "Cat Club", box);
@@ -452,8 +453,8 @@ final class Sheets {
             LinearLayout line = new LinearLayout(a);
             line.setGravity(Gravity.CENTER_VERTICAL);
             LinearLayout text = Kit.column(a);
-            text.addView(Kit.body(a, title, 16, true, Ui.onSurface(a)));
-            text.addView(Kit.body(a, app.skypix.core.Variants.BLURB[v], 15, false, Ui.onSurfaceVar(a)), Kit.lp(a, -1, -2, 2));
+            text.addView(Kit.body(a, title, 15, true, Ui.onSurface(a)));
+            text.addView(Kit.body(a, app.skypix.core.Variants.BLURB[v], 14, false, Ui.onSurfaceVar(a)), Kit.lp(a, -1, -2, 2));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1f);
             p.rightMargin = Ui.dp(a, 12);
             line.addView(text, p);
@@ -500,6 +501,6 @@ final class Sheets {
     }
 
     static void notices(MainActivity a) {
-        SheetView.open(a, "Open-source notices", SheetView.words(a, "Cat emoji: Noto Emoji, \u00a9 Google, Apache-2.0 (via svgmoji, MIT).\nWeather and air quality: Open-Meteo.com, CC BY 4.0.\nPlace names: \u00a9 OpenStreetMap contributors, ODbL.\n\nThe full list is in NOTICE.md at " + Links.REPO.substring(8) + "."));
+        SheetView.open(a, "Open-source notices", SheetView.words(a, "Cat emoji: Noto Emoji, \u00a9 Google, Apache-2.0 (via svgmoji, MIT).\nWeather and air quality: Open-Meteo.com, CC BY 4.0.\nPlace names: \u00a9 OpenStreetMap contributors, ODbL.\nFonts: Anybody, \u00a9 The Anybody Project Authors, and Recursive, \u00a9 The Recursive Project Authors, SIL Open Font License 1.1.\n\nThe full list is in NOTICE.md at " + Links.REPO.substring(8) + "."));
     }
 }

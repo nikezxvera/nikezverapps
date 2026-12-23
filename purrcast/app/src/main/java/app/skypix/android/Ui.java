@@ -76,7 +76,7 @@ final class Ui {
         @Override
         protected void onDraw(Canvas canvas) {
             float u = getResources().getDisplayMetrics().density;
-            if (pen == null) pen = new AndroidGfx(canvas);
+            if (pen == null) pen = new AndroidGfx(canvas).inApp(getContext());
             AndroidGfx g = pen.on(canvas);
             float w = getWidth() / u, h = getHeight() / u;
             float t = getGlobalVisibleRect(seen) ? animT() : -1;   // a card you cannot see does not move
@@ -216,18 +216,17 @@ final class Ui {
             setBackground(new EdgeSurface(c, container(c), doom ? primary(c) : holly(c), CARD));
             String label = app.skypix.core.Festive.cardLabel(f);
             String cap = showCaption ? app.skypix.core.Festive.caption(f) : "";
-            TextView l = Kit.mono(c, cap.length() > 0 ? label + "  \u00b7  " + cap : label, 14, doom ? iron(c) : primary(c));
-            l.setTypeface(android.graphics.Typeface.create("monospace", android.graphics.Typeface.BOLD));
-            l.setLetterSpacing(0.03f);
+            TextView l = Kit.mono(c, cap.length() > 0 ? label + "  \u00b7  " + cap : label, 13, doom ? iron(c) : primary(c));
+            l.setTypeface(Kit.face(c, true));
             addView(l);
-            TextView h = Kit.head(c, app.skypix.core.Festive.headline(f), 20, onSurface(c));
+            TextView h = Kit.head(c, app.skypix.core.Festive.headline(f), 17, onSurface(c));
             h.setLineSpacing(0, 1.1f);
             LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
             hp.topMargin = dp(c, 6);
             addView(h, hp);
             String sub = app.skypix.core.Festive.sub(f, nowLine);
             if (sub.length() > 0) {
-                TextView st = Kit.body(c, sub, 14.5f, false, onSurfaceVar(c));
+                TextView st = Kit.body(c, sub, 13, false, onSurfaceVar(c));
                 st.setLineSpacing(0, 1.15f);
                 LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
                 sp.topMargin = dp(c, 4);

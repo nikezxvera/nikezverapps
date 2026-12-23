@@ -76,7 +76,7 @@ final class TabBar extends FrameLayout {
             setMinimumHeight(Ui.dp(c, 62));
             icon = Kit.icon(c, res, 0);
             addView(icon, new LayoutParams(Ui.dp(c, 24), Ui.dp(c, 24)));
-            label = Kit.body(c, name, 14, true, 0);
+            label = Kit.body(c, name, 13, true, 0);
             label.setGravity(Gravity.CENTER);
             LayoutParams p = new LayoutParams(-2, -2);
             p.topMargin = Ui.dp(c, 8);

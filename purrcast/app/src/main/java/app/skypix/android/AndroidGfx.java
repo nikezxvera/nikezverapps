@@ -57,6 +57,14 @@ final class AndroidGfx implements Gfx {
     private final Rect dst = new Rect();
     private final Path path = new Path();
     private int clipDepth;
+    /** Set for cards inside the app, which use its own fonts; widgets keep the phone's. */
+    private Typeface[] own;
+
+    AndroidGfx inApp(android.content.Context c) {
+        Typeface t = Kit.face(c, false), b = Kit.face(c, true);
+        own = new Typeface[]{t, t, t, b, Kit.display(c)};
+        return this;
+    }
 
     AndroidGfx(Canvas c) {
         this.c = c;
@@ -162,7 +170,7 @@ final class AndroidGfx implements Gfx {
     @Override public void text(String s, float x, float y, float size, int font, int align, int argb) {
         p.setShader(null);
         p.setStyle(Paint.Style.FILL);
-        p.setTypeface(face(font));
+        p.setTypeface(own != null ? own[font] : face(font));
         p.setTextSize(size);
         p.setColor(argb);
         float w = p.measureText(s);
@@ -171,7 +179,7 @@ final class AndroidGfx implements Gfx {
     }
 
     @Override public float textWidth(String s, float size, int font) {
-        p.setTypeface(face(font));
+        p.setTypeface(own != null ? own[font] : face(font));
         p.setTextSize(size);
         return p.measureText(s);
     }

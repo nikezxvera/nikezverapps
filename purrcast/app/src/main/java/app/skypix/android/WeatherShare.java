@@ -87,14 +87,14 @@ final class WeatherShare {
         cv.translate(90, 110);
         Cards.Data cd = d;
         cd.anim = -1;
-        Cards.render(new AndroidGfx(cv), Cards.NOW, 300, 400, u, true, cd);
+        Cards.render(new AndroidGfx(cv).inApp(c), Cards.NOW, 300, 400, u, true, cd);
         cv.restore();
         p.setColor(0xCCFFFFFF);
-        p.setTypeface(AndroidGfx.typeface(500));
+        p.setTypeface(Kit.display(c));
         p.setTextSize(44);
         cv.drawText("Purrcast", 90, H - 96, p);
         p.setColor(0x99FFFFFF);
-        p.setTypeface(AndroidGfx.typeface(400));
+        p.setTypeface(Kit.face(c, false));
         p.setTextSize(34);
         cv.drawText(new SimpleDateFormat("EEEE d MMMM, h:mm a", Locale.getDefault()).format(new Date()), 90, H - 48, p);
         return b;

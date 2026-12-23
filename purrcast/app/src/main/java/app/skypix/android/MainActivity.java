@@ -169,7 +169,7 @@ public class MainActivity extends Activity {
         Ui.report("page", e);
         host.removeAllViews();
         java.util.Arrays.fill(pages, null);
-        TextView t = Kit.body(this, "Purrcast couldn't draw this page. Please send this:\n\n" + Ui.lastError, 16, false, Ui.onSurface(this));
+        TextView t = Kit.body(this, "Purrcast couldn't draw this page. Please send this:\n\n" + Ui.lastError, 15, false, Ui.onSurface(this));
         t.setTextIsSelectable(true);
         int p = Ui.dp(this, 20);
         t.setPadding(p, p, p, p);

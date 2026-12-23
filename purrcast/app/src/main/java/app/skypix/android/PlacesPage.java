@@ -37,10 +37,10 @@ final class PlacesPage implements Page {
         LinearLayout head = new LinearLayout(a);
         head.setGravity(Gravity.BOTTOM);
         LinearLayout t = Kit.column(a);
-        TextView h = Kit.head(a, "Places", 36, Ui.onSurface(a));
+        TextView h = Kit.head(a, "Places", 26, Ui.onSurface(a));
         if (android.os.Build.VERSION.SDK_INT >= 28) h.setAccessibilityHeading(true);
         t.addView(h);
-        t.addView(Kit.mono(a, "Widgets can show any of these", 14, Ui.onSurfaceVar(a)), Kit.lp(a, -1, -2, 4));
+        t.addView(Kit.mono(a, "Widgets can show any of these", 13, Ui.onSurfaceVar(a)), Kit.lp(a, -1, -2, 4));
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
         tp.rightMargin = Ui.dp(a, 12);
         head.addView(t, tp);
@@ -86,8 +86,8 @@ final class PlacesPage implements Page {
             setMinimumHeight(Ui.dp(c, 116));
             setPadding(Ui.dp(c, 20), Ui.dp(c, 14), Ui.dp(c, 20), Ui.dp(c, 14));
             LinearLayout t = Kit.column(c);
-            name = Kit.head(c, "", 23, Kit.WHITE);
-            line = Kit.mono(c, "", 14, Kit.WHITE);
+            name = Kit.head(c, "", 18, Kit.WHITE);
+            line = Kit.mono(c, "", 13, Kit.WHITE);
             t.addView(name);
             t.addView(line, Kit.lp(c, -1, -2, 4));
             LayoutParams p = new LayoutParams(0, -2, 1f);
@@ -98,7 +98,7 @@ final class PlacesPage implements Page {
             LayoutParams k = new LayoutParams(Ui.dp(c, large ? 48 : 72), Ui.dp(c, large ? 48 : 72));
             k.rightMargin = Ui.dp(c, large ? 6 : 12);
             addView(cat, k);
-            temp = Kit.head(c, "", 44, Kit.WHITE);
+            temp = Kit.head(c, "", 36, Kit.WHITE);
             Kit.dipSize(temp, large ? 36 : 44);
             addView(temp);
             setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { a.showPlace(id); } });

@@ -21,33 +21,56 @@ import android.widget.TextView;
 import app.skypix.core.Glyphs;
 import app.skypix.core.Icon;
 import app.skypix.core.Reaction;
+import app.skypix.weather.R;
 
 /** The building blocks of the three pages: type, cards, rows, switches and buttons. */
 final class Kit {
     private Kit() {}
 
     static final int WHITE = 0xFFFFFFFF;
-    private static final Typeface CONDENSED = Typeface.create("sans-serif-condensed", Typeface.BOLD);
-    private static final Typeface MONO_MEDIUM = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL);
+    private static Typeface display, text, strong;
 
     // ---- type ----
+    private static Typeface font(Context c, int id, Typeface spare) {
+        try {
+            return c.getResources().getFont(id);
+        } catch (Throwable t) {
+            return spare;
+        }
+    }
+
+    /** Anybody: numbers and headings. */
+    static Typeface display(Context c) {
+        if (display == null) display = font(c, R.font.anybody, Typeface.create("sans-serif-condensed", Typeface.BOLD));
+        return display;
+    }
+
+    /** Recursive: everything you read. */
+    static Typeface face(Context c, boolean bold) {
+        if (text == null) {
+            text = font(c, R.font.recursive, Typeface.DEFAULT);
+            strong = font(c, R.font.recursive_bold, Typeface.DEFAULT_BOLD);
+        }
+        return bold ? strong : text;
+    }
+
     /** Headings and big numbers. */
     static TextView head(Context c, String s, float sp, int color) {
-        TextView t = base(c, s, sp, color, CONDENSED);
+        TextView t = base(c, s, sp, color, display(c));
         t.setLineSpacing(0, 1.05f);
         return t;
     }
 
     /** Reading text; {@code strong} for a row's title. */
     static TextView body(Context c, String s, float sp, boolean strong, int color) {
-        TextView t = base(c, s, sp, color, AndroidGfx.typeface(strong ? 500 : 400));
+        TextView t = base(c, s, sp, color, face(c, strong));
         t.setLineSpacing(0, 1.12f);
         return t;
     }
 
-    /** Small facts: times, status lines. */
+    /** Small facts: times, status lines. Same face as reading text, so that a screen has two fonts and not three. */
     static TextView mono(Context c, String s, float sp, int color) {
-        return base(c, s, sp, color, MONO_MEDIUM);
+        return base(c, s, sp, color, face(c, false));
     }
 
     private static TextView base(Context c, String s, float sp, int color, Typeface f) {
@@ -283,8 +306,8 @@ final class Kit {
             setMinimumHeight(Ui.dp(c, 68));
             setPadding(0, Ui.dp(c, 10), 0, Ui.dp(c, 10));
             LinearLayout text = column(c);
-            title = body(c, t, 16, true, Ui.onSurface(c));
-            sub = body(c, s, 15, false, Ui.onSurfaceVar(c));
+            title = body(c, t, 15, true, Ui.onSurface(c));
+            sub = body(c, s, 14, false, Ui.onSurfaceVar(c));
             text.addView(title);
             text.addView(sub, lp(c, -1, -2, 2));
             show(sub, s != null && s.length() > 0);
@@ -349,7 +372,7 @@ final class Kit {
         ActRow(Context c, String t, String s, Act a) {
             super(c, t, s);
             act = a;
-            pill = body(c, "", 15, true, Ui.onTonal(c));
+            pill = body(c, "", 14, true, Ui.onTonal(c));
             pill.setGravity(Gravity.CENTER);
             pill.setPadding(Ui.dp(c, 16), 0, Ui.dp(c, 16), 0);
             pill.setMinWidth(Ui.dp(c, 64));
@@ -384,7 +407,7 @@ final class Kit {
             setOrientation(VERTICAL);
             setBackground(round(c, Ui.container(c), 28));
             setPadding(Ui.dp(c, 20), Ui.dp(c, 18), Ui.dp(c, 20), Ui.dp(c, 8));
-            TextView h = head(c, t, 21, Ui.primary(c));
+            TextView h = head(c, t, 17, Ui.primary(c));
             if (android.os.Build.VERSION.SDK_INT >= 28) h.setAccessibilityHeading(true);
             addView(h, lp(c, -1, -2, 0));
         }
@@ -426,7 +449,7 @@ final class Kit {
             cells = new TextView[names.length];
             for (int i = 0; i < names.length; i++) {
                 final int k = i;
-                cells[i] = body(c, names[i], 16, true, Ui.onSurface(c));
+                cells[i] = body(c, names[i], 15, true, Ui.onSurface(c));
                 cells[i].setGravity(Gravity.CENTER);
                 cells[i].setMinHeight(Ui.dp(c, 48));
                 cells[i].setPadding(Ui.dp(c, 6), Ui.dp(c, 6), Ui.dp(c, 6), Ui.dp(c, 6));
@@ -466,8 +489,8 @@ final class Kit {
     static TextView button(Context c, String label, boolean filled, View.OnClickListener l) {
         PillButton b = new PillButton(c);
         b.setText(label);
-        b.setTextSize(16);
-        b.setTypeface(AndroidGfx.typeface(500));
+        b.setTextSize(15);
+        b.setTypeface(face(c, true));
         b.setTextColor(filled ? Ui.onPrimary(c) : Ui.onTonal(c));
         b.setBackground(round(c, filled ? Ui.primary(c) : Ui.tonal(c), 24));
         b.setOnClickListener(l);

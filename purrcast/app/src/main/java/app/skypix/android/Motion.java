@@ -6,7 +6,7 @@ import android.view.ViewGroup;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
 
-/** The trio's motion in one place: quick, no bounce, and nothing at all when Android's "Remove animations" is on. */
+/** The trio's motion in one place: quick, no bounce (only the falling digits on the sky card squash a little when they land), and nothing at all when Android's "Remove animations" is on. */
 final class Motion {
     private Motion() {}
 

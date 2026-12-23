@@ -1,301 +1,187 @@
 package app.skypix.android;
 
-import android.animation.ObjectAnimator;
-import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Outline;
 import android.graphics.Paint;
-import android.graphics.Path;
-import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
-import android.view.animation.LinearInterpolator;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import app.skypix.core.Cards;
 import app.skypix.core.Festive;
 import app.skypix.core.Glyphs;
-import app.skypix.core.Icon;
-import app.skypix.core.Reaction;
-import app.skypix.core.Sky;
-import app.skypix.core.Tip;
+import app.skypix.core.SkyScene;
 import app.skypix.core.Weather;
-import app.skypix.core.Wmo;
 
-/** The big sky at the top of Today: place, temperature, and the cat that shows the weather. Tap the cat and it hops. */
-final class SkyCard extends FrameLayout {
-    private final Face[] faces = new Face[2];
-    private int front;
-    private boolean moving;
+/** The big sky at the top of Today: place, temperature, a clock on a shelf, and the cat that knocks old minutes off it. */
+final class SkyCard extends ViewGroup {
+    private final SkyStage stage;
+    private final LinearLayout words;
+    private final TextView place, label, line, caption, half;
+    private final Degrees temp;
+    private final View cat;
+    private SkyScene.Kind kind;
+    private String say = "", spoken = "";
+    private boolean h24, away, festive;
+    private int zone = Integer.MIN_VALUE;
 
     SkyCard(Context c) {
         super(c);
-        setMinimumHeight(Ui.dp(c, 226));
         setClipToOutline(true);
         final int r = Ui.dp(c, 28);
         setOutlineProvider(new ViewOutlineProvider() {
             @Override public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), r); }
         });
-        for (int i = 1; i >= 0; i--) {
-            faces[i] = new Face(c);
-            addView(faces[i], new LayoutParams(-1, -1));
-        }
-        faces[1].setAlpha(0f);
-        faces[1].setVisibility(INVISIBLE);
+        stage = new SkyStage(c, new SkyStage.Told() {
+            @Override public void worthIt(boolean on) { Kit.text(caption, on ? "Worth it." : say); }
+            @Override public void minute() { clockChanged(); }
+        });
+        stage.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        addView(stage);
+        words = Kit.column(c);
+        words.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        place = Kit.body(c, "", 14, true, Kit.WHITE);
+        temp = new Degrees(c);
+        label = Kit.head(c, "", 17, Kit.WHITE);
+        line = Kit.mono(c, "", 13, Kit.WHITE);
+        words.addView(place);
+        words.addView(temp, Kit.lp(c, -2, -2, 5));
+        words.addView(label, Kit.lp(c, -2, -2, 0));
+        words.addView(line, Kit.lp(c, -2, -2, 3));
+        addView(words);
+        caption = Kit.mono(c, "", 13, SkyStage.PAPER);
+        half = Kit.body(c, "", 13, true, SkyStage.PAPER);
+        caption.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        half.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        addView(caption);
+        addView(half);
+        cat = new View(c);
+        cat.setContentDescription("Pet the cat");
+        cat.setClickable(true);
+        cat.setFocusable(true);
+        cat.setAccessibilityDelegate(new AccessibilityDelegate() {
+            @Override public void onInitializeAccessibilityNodeInfo(View v, android.view.accessibility.AccessibilityNodeInfo i) {
+                super.onInitializeAccessibilityNodeInfo(v, i);
+                i.setClassName("android.widget.Button");
+            }
+        });
+        cat.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { stage.pet(); } });
+        addView(cat);
     }
 
-    void bind(Cards.Data d) {
-        Weather.Now n = d.weather.now(d.nowSec);
-        String place = d.place == null ? "" : d.place.shortName(), temp = d.units.temp(n.temp) + "\u00b0";
-        String label = Tip.sentence(Wmo.label(n.code)), line = Tip.skyLine(d.weather, d.units, d.nowSec);
-        Icon cat = Reaction.now(d.weather, n, d.nowSec);
-        // Christmas Week: the weather cat with Santa cat, as on the widgets
-        String art = d.festive != null && d.festive.phase == Festive.Phase.CHRISTMAS && Glyphs.cats
-                ? "pair_" + Festive.trioMood(Glyphs.catFor(cat), d.festive.peak()) : null;
-        int color = Sky.color(n.code, n.isDay), scene = Sky.scene(n.code, n.isDay);
-        setContentDescription(place + ". " + temp + ". " + label + ". " + line);
-
-        Face now = faces[front];
-        boolean same = now.color == color && now.scene == scene && place.contentEquals(now.place.getText());
-        if (same || now.color == 0 || Motion.off(getContext())) {
-            now.fill(color, scene, place, temp, label, line, cat, art);
-            return;
-        }
-        // another sky: the new face fades in while its words settle 8dp and its cat grows from 90%
-        final Face old = now, next = faces[1 - front];
-        front = 1 - front;
-        next.fill(color, scene, place, temp, label, line, cat, art);
-        next.animate().cancel();
-        old.animate().cancel();
-        next.bringToFront();
-        next.setVisibility(VISIBLE);
-        next.setAlpha(0f);
-        next.words.setTranslationY(Ui.dp(getContext(), 8));
-        next.cat.setScaleX(.9f);
-        next.cat.setScaleY(.9f);
-        next.run(moving);
-        next.animate().alpha(1f).setDuration(Motion.SKY).setInterpolator(Motion.EASE).withEndAction(new Runnable() {
-            @Override public void run() {
-                old.setVisibility(INVISIBLE);
-                old.run(false);
-            }
-        }).start();
-        next.words.animate().translationY(0f).setDuration(Motion.SKY).setInterpolator(Motion.EASE).start();
-        next.cat.animate().scaleX(1f).scaleY(1f).setDuration(Motion.SKY).setInterpolator(Motion.EASE).start();
-    }
-
-    /** Clouds and rain only move while the card can be seen. */
-    void run(boolean on) {
-        if (moving == on) return;
-        moving = on;
-        faces[front].run(on);
-    }
-
-    /** One sky with its words and cat. */
-    private static final class Face extends FrameLayout {
-        final TextView place, temp, label, line;
-        final LinearLayout words;
-        final Kit.GlyphView cat;
-        final FrameLayout sky;
-        final java.util.List<ObjectAnimator> motion = new java.util.ArrayList<ObjectAnimator>();
-        int color, scene = -1;
-
-        Face(Context c) {
-            super(c);
-            sky = new FrameLayout(c);
-            sky.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-            addView(sky, new LayoutParams(-1, -1));
-            words = Kit.column(c);
-            words.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-            words.setPadding(Ui.dp(c, 22), Ui.dp(c, 20), Ui.dp(c, 158), Ui.dp(c, 16));
-            place = Kit.body(c, "", 16, true, Kit.WHITE);
-            temp = Kit.head(c, "", 92, Kit.WHITE);
-            Kit.dipSize(temp, 92);
-            temp.setLineSpacing(0, 1f);
-            label = Kit.body(c, "", 20, true, Kit.WHITE);
-            line = Kit.mono(c, "", 14, Kit.WHITE);
-            words.addView(place);
-            LinearLayout.LayoutParams t = Kit.lp(c, -2, -2, 2);
-            t.leftMargin = -Ui.dp(c, 3);
-            words.addView(temp, t);
-            words.addView(label, Kit.lp(c, -1, -2, 6));
-            words.addView(line, Kit.lp(c, -1, -2, 4));
-            addView(words, new LayoutParams(-1, -2));
-            cat = new Kit.GlyphView(c);
-            cat.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
-            cat.setContentDescription("Pet the cat");
-            cat.setOnClickListener(new OnClickListener() { @Override public void onClick(View v) { hop(v); } });
-            LayoutParams k = new LayoutParams(Ui.dp(c, 148), Ui.dp(c, 148), Gravity.END);
-            k.topMargin = Ui.dp(c, 22);
-            k.rightMargin = Ui.dp(c, 10);
-            addView(cat, k);
-        }
-
-        void fill(int color, int scene, String place, String temp, String label, String line, Icon icon, String art) {
-            Kit.text(this.place, place);
-            Kit.text(this.temp, temp);
-            Kit.text(this.label, label);
-            Kit.text(this.line, line);
-            cat.set(icon);
-            if (art != null) cat.setArt(art);
-            if (this.color != color) setBackgroundColor(color);
-            this.color = color;
-            if (this.scene != scene) {
-                boolean was = !motion.isEmpty() && motion.get(0).isStarted();
-                this.scene = scene;
-                paint(scene);
-                run(was);
-            }
-        }
-
-        private static void hop(View v) {
-            Context c = v.getContext();
-            if (Motion.off(c)) return;
-            final View cat = v;
-            cat.animate().cancel();
-            cat.animate().translationY(-Ui.dp(c, 14)).rotation(-4f).setDuration(105).setInterpolator(Motion.EASE).withEndAction(new Runnable() {
-                @Override public void run() {
-                    cat.animate().translationY(0f).rotation(0f).setDuration(195).setInterpolator(new android.view.animation.AccelerateInterpolator(1.4f)).start();
-                }
-            }).start();
-        }
-
-        private void paint(int scene) {
-            Context c = getContext();
-            for (ObjectAnimator a : motion) a.cancel();
-            motion.clear();
-            sky.removeAllViews();
-            if (scene == Sky.SUN || scene == Sky.CLOUD) {
-                if (scene == Sky.SUN) sky.addView(new Shape(c, Shape.SUN, .0f), new LayoutParams(-1, -1));
-                View a = new Shape(c, Shape.CLOUD_LEFT, .16f), b = new Shape(c, Shape.CLOUD_RIGHT, .12f);
-                sky.addView(a, at(c, 122, 78, Gravity.START | Gravity.BOTTOM, -6, -6));
-                sky.addView(b, at(c, 106, 54, Gravity.END | Gravity.BOTTOM, 72, -16));
-                drift(a, 9000, 22);
-                drift(b, 13000, -22);
-                if (scene == Sky.CLOUD) sky.addView(new Shape(c, Shape.CLOUD_TOP, .12f), at(c, 148, 56, Gravity.END | Gravity.TOP, 20, -4));
-            } else if (scene == Sky.RAIN || scene == Sky.SNOW) {
-                sky.addView(new Shape(c, Shape.CLOUD_TOP, .12f), at(c, 148, 56, Gravity.END | Gravity.TOP, 20, -4));
-                View drops = new Shape(c, scene == Sky.RAIN ? Shape.DROPS : Shape.FLAKES, scene == Sky.RAIN ? .55f : .7f);
-                LayoutParams p = at(c, 190, 480, Gravity.END | Gravity.TOP, -16, -60);
-                sky.addView(drops, p);
-                ObjectAnimator f = ObjectAnimator.ofPropertyValuesHolder(drops,
-                        android.animation.PropertyValuesHolder.ofFloat(View.TRANSLATION_Y, -Ui.dp(c, 60), 0f),
-                        android.animation.PropertyValuesHolder.ofFloat(View.TRANSLATION_X, Ui.dp(c, 12), 0f));
-                f.setDuration(scene == Sky.RAIN ? 700 : 3600);
-                f.setInterpolator(new LinearInterpolator());
-                f.setRepeatCount(ValueAnimator.INFINITE);
-                motion.add(f);
-            } else {
-                sky.addView(new Shape(c, Shape.STARS, 1f), new LayoutParams(-1, -1));
-            }
-        }
-
-        private void drift(View v, long ms, float dp) {
-            ObjectAnimator a = ObjectAnimator.ofFloat(v, View.TRANSLATION_X, 0f, Ui.dp(getContext(), dp));
-            a.setDuration(ms);
-            a.setInterpolator(new android.view.animation.AccelerateDecelerateInterpolator());
-            a.setRepeatMode(ValueAnimator.REVERSE);
-            a.setRepeatCount(ValueAnimator.INFINITE);
-            motion.add(a);
-        }
-
-        void run(boolean on) {
-            boolean go = on && !Motion.off(getContext());
-            for (ObjectAnimator a : motion) {
-                if (go) { if (!a.isStarted()) a.start(); }
-                else a.cancel();
-            }
-        }
-
-        private static LayoutParams at(Context c, int w, int h, int gravity, int side, int edge) {
-            LayoutParams p = new LayoutParams(Ui.dp(c, w), Ui.dp(c, h), gravity);
-            boolean end = (gravity & Gravity.END) == Gravity.END;
-            if (end) p.rightMargin = Ui.dp(c, side); else p.leftMargin = Ui.dp(c, side);
-            if ((gravity & Gravity.BOTTOM) == Gravity.BOTTOM) p.bottomMargin = Ui.dp(c, edge); else p.topMargin = Ui.dp(c, edge);
-            return p;
+    /** {@code saved} is a place you looked up: its clock shows the time there when that differs from yours. */
+    void bind(Cards.Data d, boolean saved) {
+        Weather w = d.weather;
+        Weather.Now n = w.now(d.nowSec);
+        kind = SkyScene.kind(w, d.nowSec);
+        h24 = d.units.h24;
+        away = saved && w.utcOffset != SkyStage.zone(Integer.MIN_VALUE, System.currentTimeMillis());
+        zone = away ? w.utcOffset : Integer.MIN_VALUE;
+        Festive.Phase f = d.festive == null ? Festive.Phase.NONE : d.festive.phase;
+        say = SkyScene.caption(kind, w, d.nowSec);
+        Kit.text(place, d.place == null ? "" : d.place.shortName());
+        temp.set(Double.isNaN(n.temp) ? "--" : String.valueOf(d.units.temp(n.temp)).replace('-', '\u2212'));
+        Kit.text(label, SkyScene.title(kind, n.code));
+        Kit.text(line, SkyScene.detail(kind, w, d.units, d.nowSec));
+        Kit.text(caption, say);
+        spoken = place.getText() + ". " + d.units.t(n.temp) + ". " + label.getText() + ". " + line.getText() + ". " + say;
+        boolean snowy = d.festive != null && d.festive.snowy();
+        stage.set(kind, SkyScene.sun(w, d.nowSec), snowy, f == Festive.Phase.CHRISTMAS, Glyphs.cats, h24, zone, d.nowSec);
+        cat.setVisibility(Glyphs.cats ? VISIBLE : GONE);
+        clockChanged();
+        if (snowy != festive) {
+            festive = snowy;
+            requestLayout();
         }
     }
 
-    /** One flat white shape. Drawn once; moving it only moves the finished picture. */
-    private static final class Shape extends View {
-        static final int SUN = 0, CLOUD_LEFT = 1, CLOUD_RIGHT = 2, CLOUD_TOP = 3, DROPS = 4, FLAKES = 5, STARS = 6;
-        private static final float[] STAR = {40, 34, 1.6f, 118, 22, 1.2f, 176, 58, 1.8f, 214, 26, 1.2f, 156, 112, 1.3f, 330, 30, 1.6f, 246, 176, 1.2f, 198, 196, 1.6f};
-        private final int kind;
+    private void clockChanged() {
+        long now = System.currentTimeMillis();
+        int z = SkyStage.zone(zone, now);
+        String ap = h24 ? "" : SkyScene.morning(now / 1000, z) ? "AM" : "PM";
+        Kit.text(half, away ? (ap + " there").trim() : ap);
+        setContentDescription(spoken + " " + (away ? "Time there: " : "Time: ") + app.skypix.core.Fmt.time(now / 1000, z, h24, true) + ".");
+    }
+
+    /** The colour of the other sky cards on the page. */
+    int color() { return SkyScene.bands(kind)[1]; }
+
+    /** Nothing moves while the card cannot be seen. */
+    void run(boolean on) { stage.run(on); }
+
+    @Override protected void onMeasure(int ws, int hs) {
+        float u = getResources().getDisplayMetrics().density;
+        int w = MeasureSpec.getSize(ws), any = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+        float k = Math.max(.8f, Math.min(1.15f, w / (358 * u))) * u;
+        stage.k = k;
+        stage.wide = w / k - 358;
+        temp.size(64 * k);
+        words.measure(MeasureSpec.makeMeasureSpec(Math.round((226 + stage.wide) * k), MeasureSpec.AT_MOST), any);
+        // larger text pushes the shelf down instead of running into the clock
+        stage.drop = Math.max(0, (words.getMeasuredHeight() + 20.7f * k) / k - 145);
+        stage.words = Math.max(142, 34 + Math.max(temp.getMeasuredWidth(), Math.max(label.getMeasuredWidth(), line.getMeasuredWidth())) / k);
+        int room = Math.round((270 + stage.wide) * k);
+        half.measure(MeasureSpec.makeMeasureSpec(room / 2, MeasureSpec.AT_MOST), any);
+        caption.measure(MeasureSpec.makeMeasureSpec(room - half.getMeasuredWidth() - Ui.dp(getContext(), 8), MeasureSpec.AT_MOST), any);
+        float wall = captionTop() + Math.max(caption.getMeasuredHeight(), half.getMeasuredHeight()) / k + 14;
+        int h = Math.round((stage.drop + Math.max(320, wall)) * k);
+        stage.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY));
+        cat.measure(MeasureSpec.makeMeasureSpec(Math.round(Math.max(96 * k, 48 * u)), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(Math.round(Math.max(80 * k, 48 * u)), MeasureSpec.EXACTLY));
+        setMeasuredDimension(w, h);
+    }
+
+    private float captionTop() { return festive ? 291.5f : 287; }
+
+    @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        float k = stage.k;
+        stage.layout(0, 0, r - l, b - t);
+        int x = Math.round(20 * k), y = Math.round(20.7f * k);
+        words.layout(x, y, x + words.getMeasuredWidth(), y + words.getMeasuredHeight());
+        y = Math.round((stage.drop + captionTop()) * k);
+        caption.layout(x, y, x + caption.getMeasuredWidth(), y + caption.getMeasuredHeight());
+        int e = Math.round((290 + stage.wide) * k);
+        half.layout(e - half.getMeasuredWidth(), y, e, y + half.getMeasuredHeight());
+        x = Math.round(6 * k);
+        y = Math.round((stage.drop + 196) * k);
+        cat.layout(x, y, x + cat.getMeasuredWidth(), y + cat.getMeasuredHeight());
+    }
+
+    /** The temperature with a drawn degree ring, so that the ring has the weight of the digits. */
+    private static final class Degrees extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path path = new Path();
+        private String s = "";
 
-        Shape(Context c, int kind, float alpha) {
+        Degrees(Context c) {
             super(c);
-            this.kind = kind;
-            p.setColor(kind == DROPS ? 0xFF8FC4FF : 0xFFFFFFFF);
-            p.setAlpha(Math.round(alpha * 255));
+            p.setTypeface(Kit.display(c));
+            p.setColor(Kit.WHITE);
+            p.setSubpixelText(true);
         }
 
-        @Override public boolean hasOverlappingRendering() { return false; }
+        void size(float px) { p.setTextSize(px); }
 
-        @Override protected void onDraw(Canvas canvas) {
-            float u = getResources().getDisplayMetrics().density, w = getWidth() / u, h = getHeight() / u;
-            canvas.scale(u, u);
-            path.reset();
-            switch (kind) {
-                case SUN:
-                    p.setAlpha(18);
-                    canvas.drawCircle(w - 72, 64, 96, p);
-                    p.setAlpha(23);
-                    canvas.drawCircle(w - 72, 64, 64, p);
-                    break;
-                case CLOUD_LEFT:
-                    path.moveTo(0, 48);
-                    path.rCubicTo(0, -16, 13, -26, 28, -24);
-                    path.rCubicTo(5, -18, 24, -28, 42, -22);
-                    path.rCubicTo(13, 4, 21, 14, 23, 26);
-                    path.rCubicTo(15, -3, 29, 7, 29, 22);
-                    path.lineTo(122, h);
-                    path.lineTo(0, h);
-                    canvas.drawPath(path, p);
-                    break;
-                case CLOUD_RIGHT:
-                    path.moveTo(0, 42);
-                    path.rCubicTo(0, -14, 11, -23, 24, -22);
-                    path.rCubicTo(5, -15, 21, -24, 37, -18);
-                    path.rCubicTo(11, 3, 18, 12, 20, 22);
-                    path.rCubicTo(13, -2, 25, 6, 25, 20);
-                    path.lineTo(106, h);
-                    path.lineTo(0, h);
-                    canvas.drawPath(path, p);
-                    break;
-                case CLOUD_TOP:
-                    path.moveTo(0, 53);
-                    path.rCubicTo(-3, -24, 20, -42, 43, -36);
-                    path.rCubicTo(12, -22, 47, -24, 60, -1);
-                    path.rCubicTo(25, -3, 45, 14, 43, 39);
-                    canvas.drawPath(path, p);
-                    break;
-                case DROPS:
-                    p.setStrokeWidth(2);
-                    p.setStrokeCap(Paint.Cap.ROUND);
-                    for (int row = 0; row * 30 < h; row++)
-                        for (float x = 6 + row % 2 * 14; x < w; x += 34) canvas.drawLine(x, row * 30, x - 3, row * 30 + 14, p);
-                    break;
-                case FLAKES:
-                    for (int row = 0; row * 30 < h; row++)
-                        for (float x = 8 + row % 2 * 17; x < w; x += 34) canvas.drawCircle(x, row * 30 + 4, row % 2 == 0 ? 2.2f : 1.6f, p);
-                    break;
-                default:
-                    float k = w / 358f;
-                    for (int i = 0; i < STAR.length; i += 3) canvas.drawCircle(STAR[i] * k, STAR[i + 1], STAR[i + 2], p);
-                    p.setAlpha(15);
-                    path.moveTo(0, h);
-                    path.rLineTo(0, -22);
-                    path.rCubicTo(50 * k, -22, 92 * k, -18, 140 * k, -4);
-                    path.rCubicTo(48 * k, 14, 120 * k, 12, 218 * k, -16);
-                    path.lineTo(w, h);
-                    canvas.drawPath(path, p);
-                    p.setAlpha(255);
-            }
+        void set(String t) {
+            if (t.equals(s)) return;
+            s = t;
+            requestLayout();
+            invalidate();
+        }
+
+        @Override protected void onMeasure(int w, int h) {
+            float z = p.getTextSize();
+            setMeasuredDimension((int) Math.ceil(p.measureText(s) + z * .24f), Math.round(z * 1.02f));
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            float z = p.getTextSize(), base = z * .8f;
+            p.setStyle(Paint.Style.FILL);
+            c.drawText(s, -z * .03f, base, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(z / 16);
+            c.drawCircle(p.measureText(s) + z * .1f, base - z * .578f, z * .078f, p);
         }
     }
 }

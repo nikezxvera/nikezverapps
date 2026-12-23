@@ -62,9 +62,9 @@ public final class Tip {
                 if (at > 0) return "Easing by " + in.title.substring(at + 15);
             }
         } else if (!n.isDay && !Double.isNaN(w.todayMin(nowSec))) {
-            return "Low of " + u.temp(Math.min(n.temp, w.todayMin(nowSec)));
+            return "Low of " + u.t(Math.min(n.temp, w.todayMin(nowSec)));
         }
-        return "Feels like " + u.temp(Double.isNaN(n.feels) ? n.temp : n.feels);
+        return "Feels like " + u.t(Double.isNaN(n.feels) ? n.temp : n.feels);
     }
 
     public static String sentence(String s) {

@@ -66,9 +66,9 @@ public final class PlaceConfigActivity extends Activity {
         LinearLayout col = Kit.column(this);
         int pad = Ui.dp(this, 20);
         col.setPadding(pad, Ui.dp(this, 24), pad, pad);
-        col.addView(Kit.head(this, "Widget settings", 36, Ui.onSurface(this)));
+        col.addView(Kit.head(this, "Widget settings", 26, Ui.onSurface(this)));
         String name = variant >= 0 ? Variants.TITLE[variant] : "Widget";
-        col.addView(Kit.body(this, name + ". Touch and hold the widget any time to come back here.", 15, false, Ui.onSurfaceVar(this)), lp(6));
+        col.addView(Kit.body(this, name + ". Touch and hold the widget any time to come back here.", 14, false, Ui.onSurfaceVar(this)), lp(6));
 
         preview = new ImageView(this);
         preview.setAdjustViewBounds(true);
@@ -80,7 +80,7 @@ public final class PlaceConfigActivity extends Activity {
         });
         col.addView(preview, lp(18));
 
-        col.addView(Kit.head(this, "Background", 21, Ui.primary(this)), lp(24));
+        col.addView(Kit.head(this, "Background", 17, Ui.primary(this)), lp(24));
         Kit.Segments seg = new Kit.Segments(this, new String[]{"Solid", "Glass", "Clear"}, new Kit.Segments.Picked() {
             @Override public void pick(int i) {
                 bg = i;
@@ -89,11 +89,11 @@ public final class PlaceConfigActivity extends Activity {
         });
         seg.set(Math.max(0, Math.min(2, bg)), false);
         col.addView(seg, lp(10));
-        col.addView(Kit.body(this, "Solid is a full card, Glass lets the wallpaper show through, and Clear is fully see-through in dark mode (frosted glass in light mode).", 15, false, Ui.onSurfaceVar(this)), lp(10));
+        col.addView(Kit.body(this, "Solid is a full card, Glass lets the wallpaper show through, and Clear is fully see-through in dark mode (frosted glass in light mode).", 14, false, Ui.onSurfaceVar(this)), lp(10));
 
         final List<Places.Saved> saved = Places.list(this);
         if (!saved.isEmpty()) {
-            col.addView(Kit.head(this, "Place", 21, Ui.primary(this)), lp(24));
+            col.addView(Kit.head(this, "Place", 17, Ui.primary(this)), lp(24));
             placeBox = new LinearLayout(this);
             placeBox.setOrientation(LinearLayout.VERTICAL);
             col.addView(placeBox, lp(8));
@@ -131,8 +131,8 @@ public final class PlaceConfigActivity extends Activity {
         row.setBackground(Kit.round(this, on ? Ui.primaryContainer(this) : Ui.container(this), 24));
         row.setSelected(on);
         int ink = on ? Ui.onPrimaryContainer(this) : Ui.onSurface(this);
-        row.addView(Kit.body(this, title, 16, true, ink));
-        row.addView(Kit.body(this, sub, 15, false, on ? ink : Ui.onSurfaceVar(this)));
+        row.addView(Kit.body(this, title, 15, true, ink));
+        row.addView(Kit.body(this, sub, 14, false, on ? ink : Ui.onSurfaceVar(this)));
         row.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 placeId = id;

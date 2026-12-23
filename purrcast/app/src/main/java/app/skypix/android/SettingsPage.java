@@ -34,13 +34,13 @@ final class SettingsPage implements Page {
         col = Kit.column(a);
         col.setPadding(Ui.dp(a, 16), Ui.dp(a, 24), Ui.dp(a, 16), Ui.dp(a, 24));
         scroll.addView(col, new ViewGroup.LayoutParams(-1, -2));
-        TextView h = Kit.head(a, "Settings", 36, Ui.onSurface(a));
+        TextView h = Kit.head(a, "Settings", 26, Ui.onSurface(a));
         if (Build.VERSION.SDK_INT >= 28) h.setAccessibilityHeading(true);
         col.addView(h, Kit.lp(a, -1, -2, 0));
 
         LinearLayout u = Kit.card(a, Ui.container(a), 20, 18, 20, 18);
-        u.addView(Kit.body(a, "Units", 16, true, Ui.onSurface(a)));
-        u.addView(Kit.body(a, "Temperature, wind and pressure", 15, false, Ui.onSurfaceVar(a)), Kit.lp(a, -1, -2, 2));
+        u.addView(Kit.body(a, "Units", 15, true, Ui.onSurface(a)));
+        u.addView(Kit.body(a, "Temperature, wind and pressure", 14, false, Ui.onSurfaceVar(a)), Kit.lp(a, -1, -2, 2));
         units = new Kit.Segments(a, new String[]{"\u00b0C, km/h", "\u00b0F, mph"}, new Kit.Segments.Picked() {
             @Override public void pick(int i) {
                 Store.setTempPref(a, i == 0 ? "c" : "f");
@@ -48,7 +48,7 @@ final class SettingsPage implements Page {
             }
         });
         u.addView(units, Kit.lp(a, -1, -2, 12));
-        region = Kit.body(a, "Use my phone's region", 15, true, Ui.primary(a));
+        region = Kit.body(a, "Use my phone's region", 14, true, Ui.primary(a));
         region.setGravity(Gravity.CENTER);
         region.setMinHeight(Ui.dp(a, 48));
         region.setOnClickListener(new View.OnClickListener() {
@@ -72,7 +72,7 @@ final class SettingsPage implements Page {
         trio();
         about();
 
-        col.addView(foot("Weather and air quality: Open-Meteo.com (CC BY 4.0). Place names: \u00a9 OpenStreetMap contributors. Cat emoji: Google Noto Emoji (Apache 2.0).\n\nNo accounts, no analytics, no Google services. We collect nothing: your location is sent to Open-Meteo only to get your forecast.\n\nAlerts are nudges made from the forecast, not official warnings. In an emergency follow your local authorities (for example MET Malaysia and NADMA)."), Kit.lp(a, -1, -2, 24));
+        col.addView(foot("Weather and air quality: Open-Meteo.com (CC BY 4.0). Place names: \u00a9 OpenStreetMap contributors. Cat emoji: Google Noto Emoji (Apache 2.0). Fonts: Anybody and Recursive (SIL OFL 1.1).\n\nNo accounts, no analytics, no Google services. We collect nothing: your location is sent to Open-Meteo only to get your forecast.\n\nAlerts are nudges made from the forecast, not official warnings. In an emergency follow your local authorities."), Kit.lp(a, -1, -2, 24));
         error = foot("");
         error.setTextColor(Ui.isDark(a) ? 0xFFFF9E9E : 0xFFA11212);
         error.setTextIsSelectable(true);
@@ -80,7 +80,7 @@ final class SettingsPage implements Page {
     }
 
     private TextView foot(String s) {
-        TextView t = Kit.body(a, s, 14, false, Ui.onSurfaceVar(a));
+        TextView t = Kit.body(a, s, 13, false, Ui.onSurfaceVar(a));
         t.setLineSpacing(0, 1.25f);
         t.setPadding(Ui.dp(a, 4), 0, Ui.dp(a, 4), 0);
         return t;
@@ -234,8 +234,8 @@ final class SettingsPage implements Page {
             cat.setArt(save ? "hero_grin_0" : "smile");
             t.addView(cat, new LinearLayout.LayoutParams(Ui.dp(a, 52), Ui.dp(a, 52)));
             LinearLayout text = Kit.column(a);
-            text.addView(Kit.body(a, save ? "Save my progress" : "Restore progress", 16, true, Ui.onSurface(a)));
-            text.addView(Kit.body(a, save ? "A short code for your streak" : "Paste a code or open a backup file", 15, false, Ui.onSurfaceVar(a)), Kit.lp(a, -1, -2, 2));
+            text.addView(Kit.body(a, save ? "Save my progress" : "Restore progress", 15, true, Ui.onSurface(a)));
+            text.addView(Kit.body(a, save ? "A short code for your streak" : "Paste a code or open a backup file", 14, false, Ui.onSurfaceVar(a)), Kit.lp(a, -1, -2, 2));
             LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, 1f);
             p.leftMargin = Ui.dp(a, 16);
             t.addView(text, p);
@@ -410,9 +410,9 @@ final class SettingsPage implements Page {
             @Override public void getOutline(View v, android.graphics.Outline o) { o.setOval(0, 0, v.getWidth(), v.getHeight()); }
         });
         me.addView(face, new LinearLayout.LayoutParams(Ui.dp(a, 96), Ui.dp(a, 96)));
-        me.addView(Kit.head(a, "Nikezvera", 26, Ui.onSurface(a)), Kit.lp(a, -2, -2, 14));
-        me.addView(Kit.body(a, "Developer of Purrcast", 15, false, Ui.onSurfaceVar(a)), Kit.lp(a, -2, -2, 4));
-        me.addView(Kit.mono(a, "Version " + AppUpdate.installedName(a), 14, Ui.onSurfaceVar(a)), Kit.lp(a, -2, -2, 8));
+        me.addView(Kit.head(a, "Nikezvera", 21, Ui.onSurface(a)), Kit.lp(a, -2, -2, 14));
+        me.addView(Kit.body(a, "Developer of Purrcast", 14, false, Ui.onSurfaceVar(a)), Kit.lp(a, -2, -2, 4));
+        me.addView(Kit.mono(a, "Version " + AppUpdate.installedName(a), 13, Ui.onSurfaceVar(a)), Kit.lp(a, -2, -2, 8));
         col.addView(me, Kit.lp(a, -1, -2, 12));
 
         group("About Purrcast").act("Telegram", "@xnzvix", link("https://t.me/xnzvix"))

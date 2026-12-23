@@ -224,7 +224,7 @@ final class SheetView extends FrameLayout implements Choreographer.FrameCallback
             b.gravity = Gravity.CENTER_HORIZONTAL;
             b.bottomMargin = Ui.dp(c, 14);
             addView(bar, b);
-            TextView t = Kit.head(c, title, 26, Ui.onSurface(c));
+            TextView t = Kit.head(c, title, 21, Ui.onSurface(c));
             if (android.os.Build.VERSION.SDK_INT >= 28) t.setAccessibilityHeading(true);
             addView(t);
         }
@@ -271,10 +271,10 @@ final class SheetView extends FrameLayout implements Choreographer.FrameCallback
         LinearLayout box = Kit.column(c);
         Kit.Tap t = new Kit.Tap(c);
         t.setMinimumHeight(Ui.dp(c, 57));
-        TextView a = Kit.body(c, text, 16, true, Ui.onSurface(c));
+        TextView a = Kit.body(c, text, 15, true, Ui.onSurface(c));
         a.setPadding(0, Ui.dp(c, 8), Ui.dp(c, 12), Ui.dp(c, 8));
         t.addView(a, new LinearLayout.LayoutParams(0, -2, 1f));
-        if (end != null && end.length() > 0) t.addView(Kit.mono(c, end, 14, Ui.onSurfaceVar(c)));
+        if (end != null && end.length() > 0) t.addView(Kit.mono(c, end, 13, Ui.onSurfaceVar(c)));
         t.setOnClickListener(l);
         box.addView(t, new LinearLayout.LayoutParams(-1, -2));
         View hair = new View(c);
@@ -285,7 +285,7 @@ final class SheetView extends FrameLayout implements Choreographer.FrameCallback
 
     /** Plain reading text. */
     static TextView words(Context c, String s) {
-        TextView t = Kit.body(c, s, 16, false, Ui.onSurfaceVar(c));
+        TextView t = Kit.body(c, s, 15, false, Ui.onSurfaceVar(c));
         t.setLineSpacing(0, 1.25f);
         return t;
     }

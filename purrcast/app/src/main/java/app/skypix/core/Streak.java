@@ -87,4 +87,17 @@ public final class Streak {
         s.mask = mask;
         return s;
     }
+
+    /** The line under the streak; the day before a milestone it says so. */
+    public static String cheer(int days) {
+        if (days == 6) return "One more nap to a full week.";
+        if (days == 29) return "One more nap to a full month.";
+        if (days == 99) return "One more nap to 100 days.";
+        if (days >= 100) return "Legendary cat!";
+        if (days >= 30) return "A whole month of purring!";
+        if (days >= 14) return "Two weeks strong!";
+        if (days >= 7) return "A whole week, pawsome!";
+        if (days >= 3) return "Purr-fect, keep going!";
+        return days <= 1 ? "Come back tomorrow to start a streak" : "Nice start!";
+    }
 }

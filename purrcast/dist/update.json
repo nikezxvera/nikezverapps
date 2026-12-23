@@ -1,7 +1,7 @@
 {
-  "versionCode": 32,
-  "versionName": "3.0.0",
+  "versionCode": 33,
+  "versionName": "3.0.1",
   "apkUrl": "https://raw.githubusercontent.com/nikezxvera/nikezverapps/main/purrcast/dist/skypix.apk",
-  "sha256": "6859dfbdfe6db738590142c0249be0e3ce1febb47782fc8ec1117a1ea2873f48",
-  "notes": "A new look in three pages: Today, Places and Settings. Pages change in place, so nothing jumps while you scroll. New sheets instead of pop-ups, search for a place as you type, and a streak reminder that comes even without a widget. Fixes a refresh loop when you are offline."
+  "sha256": "475b82939d80768529f268126873d55dfb31b4a733cf5ae77c2f04beb4dadcc6",
+  "notes": "Friendlier words for everyone, wherever you are: new Christmas, Boxing Weekend and New Year lines on the festive card, and a simpler umbrella tip."
 }

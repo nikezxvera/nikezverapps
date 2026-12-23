@@ -7,9 +7,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Bump both for every release; the in-app updater compares VERSION_CODE (it must always go up).
-VERSION_CODE=32
-VERSION_NAME=3.0.0
-RELEASE_NOTES="A new look in three pages: Today, Places and Settings. Pages change in place, so nothing jumps while you scroll. New sheets instead of pop-ups, search for a place as you type, and a streak reminder that comes even without a widget. Fixes a refresh loop when you are offline."
+VERSION_CODE=33
+VERSION_NAME=3.0.1
+RELEASE_NOTES="Friendlier words for everyone, wherever you are: new Christmas, Boxing Weekend and New Year lines on the festive card, and a simpler umbrella tip."
 UPDATE_BASE=https://raw.githubusercontent.com/nikezxvera/nikezverapps/main/purrcast/dist
 
 DEPS=build/deps

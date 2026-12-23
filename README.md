@@ -6,7 +6,7 @@ Three Android apps in one public repo (icons and latest downloads below). They o
 
 | | App | Latest | Download |
 |---|---|---|---|
-| <img src="docs/icons/purrcast.png" width="64" alt="Purrcast icon"> | **Purrcast**: cat-themed weather app and widgets (`app.skypix.weather`) | 3.0.0 | [**Download APK**](https://raw.githubusercontent.com/nikezxvera/nikezverapps/main/purrcast/dist/skypix.apk) |
+| <img src="docs/icons/purrcast.png" width="64" alt="Purrcast icon"> | **Purrcast**: cat-themed weather app and widgets (`app.skypix.weather`) | 3.0.1 | [**Download APK**](https://raw.githubusercontent.com/nikezxvera/nikezverapps/main/purrcast/dist/skypix.apk) |
 | <img src="docs/icons/zamoled.png" width="64" alt="Zamoled icon"> | **Zamoled**: pitch-black AMOLED wallpapers (`com.nikopick.zamoled`) | 9.0.0 | [**Download APK**](https://github.com/nikezxvera/nikezverapps/releases/download/zamoled-v9.0.0/zamoled-release.apk) · [Windows app 1.0.0](https://github.com/nikezxvera/nikezverapps/releases/download/zamoled-windows-v1.0.0/Zamoled-Windows-x64.zip) |
 | <img src="docs/icons/mapsandcats.png" width="64" alt="Maps and Cats icon"> | **Maps and Cats**: keyless map and navigation, with Quest mode (`app.mapsandcats`) | 3.0.0 | [**Download APK**](https://github.com/nikezxvera/nikezverapps/releases/download/mapsandcats-v3.0.0/MapsAndCats-v3.0.0.apk) |
 

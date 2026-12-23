@@ -86,7 +86,7 @@ public final class Festive {
     private static final String[] DOOM_LINES = {
         "Weather: yes. Doom: also yes.",
         "Doom Claus checked the sky. Respect.",
-        "Mind the Doom, mind the rain lah.",
+        "Mind the Doom. Mind the tail.",
         "Almost here. Drink water.",
     };
 
@@ -113,9 +113,9 @@ public final class Festive {
     /** The card's headline. Doomsday lines rotate by day of the month. */
     public static String headline(Info i) {
         switch (i.phase) {
-            case SEASON: case AFTERGLOW: return "0% snow. 100% Doom lah.";
+            case SEASON: case AFTERGLOW: return "Santa is napping. Doom Claus is in.";
             case DOOMSDAY: return i.peak() ? "Doomsday Day. Fitting." : DOOM_LINES[Math.floorMod(i.day, DOOM_LINES.length)];
-            case CHRISTMAS: return i.peak() ? "Selamat Hari Natal, Shah Alam." : "0% snow. 100% jingle lah.";
+            case CHRISTMAS: return i.peak() ? "Santa Claws was here." : AFTER.equals(i.stage) ? "Leftovers first. Nap second." : "Santa Claws is on the way.";
             default: return "";
         }
     }
@@ -126,9 +126,9 @@ public final class Festive {
      */
     public static String sub(Info i, String now) {
         switch (i.phase) {
-            case SEASON: case AFTERGLOW: return "Santa is on leave in Shah Alam. Doom Claus covers with an umbrella.";
+            case SEASON: case AFTERGLOW: return "He brought an umbrella, just in case.";
             case DOOMSDAY: return i.peak() && now != null ? now : "";
-            case CHRISTMAS: return i.peak() ? "Zero snow, plenty of mamak." : "";
+            case CHRISTMAS: return i.peak() ? "Check under the tree. The cat did." : "";
             default: return "";
         }
     }

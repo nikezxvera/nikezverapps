@@ -68,13 +68,21 @@ public final class FestiveTest {
         check("label", "doom", Festive.cardLabel(doom), "DOOMSDAY WEEK");
         check("label", "xmas", Festive.cardLabel(xmas), "CHRISTMAS WEEK");
         check("label", "xmas day", Festive.cardLabel(Festive.on(2026, 12, 25)), "MERRY CHRISTMAS");
-        check("headline", "season", Festive.headline(season), "0% snow. 100% Doom lah.");
-        check("headline", "xmas", Festive.headline(xmas), "0% snow. 100% jingle lah.");
-        check("headline", "xmas day", Festive.headline(Festive.on(2026, 12, 25)), "Selamat Hari Natal, Shah Alam.");
+        check("headline", "season", Festive.headline(season), "Santa is napping. Doom Claus is in.");
+        check("headline", "xmas", Festive.headline(xmas), "Santa Claws is on the way.");
+        check("headline", "after xmas", Festive.headline(Festive.on(2026, 12, 26)), "Leftovers first. Nap second.");
+        check("headline", "xmas day", Festive.headline(Festive.on(2026, 12, 25)), "Santa Claws was here.");
         check("headline", "doom day", Festive.headline(Festive.on(2026, 12, 18)), "Doomsday Day. Fitting.");
         check("sub", "doom day", Festive.sub(Festive.on(2026, 12, 18), "31° and partly cloudy"), "31° and partly cloudy");
         check("sub", "doom day no data", Festive.sub(Festive.on(2026, 12, 18), null), "");
-        check("sub", "xmas day", Festive.sub(Festive.on(2026, 12, 25), null), "Zero snow, plenty of mamak.");
+        check("sub", "xmas day", Festive.sub(Festive.on(2026, 12, 25), null), "Check under the tree. The cat did.");
+        check("sub", "season", Festive.sub(season, null), "He brought an umbrella, just in case.");
+        // the app is for everyone: no Malay words and no single city in any line of the season
+        for (int k = 4; k <= 34; k++) {
+            Festive.Info i = k <= 31 ? Festive.on(2026, 12, k) : Festive.on(2027, 1, k - 31);
+            String all = Festive.cardLabel(i) + " " + Festive.caption(i) + " " + Festive.headline(i) + " " + Festive.sub(i, null);
+            check("for everyone", "day " + k, java.util.regex.Pattern.compile("(?i)\\b(lah|mamak|selamat|natal|shah alam|malaysia)\\b|0% snow").matcher(all).find(), false);
+        }
         // doomsday lines rotate by day and are four different lines across the week
         java.util.HashSet<String> seen = new java.util.HashSet<String>();
         for (int d = 14; d <= 20; d++) if (d != 18) seen.add(Festive.headline(Festive.on(2026, 12, d)));

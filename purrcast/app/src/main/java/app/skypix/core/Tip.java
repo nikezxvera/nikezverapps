@@ -43,9 +43,9 @@ public final class Tip {
         t.detail = in.detail;
         if (in.key.startsWith("wet:") && in.title.startsWith("Rain")) {
             t.title = in.title.replace(" expected around ", " around ");
-            t.detail = "Bring an umbrella, lah";
+            t.detail = "Bring an umbrella";
         } else if (in.key.startsWith("rain-soon:")) {
-            t.detail = "Bring an umbrella, lah";
+            t.detail = "Bring an umbrella";
         } else if (in.key.startsWith("wet-now:") && in.title.contains(" easing around ")) {
             t.title = in.title.replace(" easing around ", " until ");
             t.detail = in.title.startsWith("Snow") ? "Dress warm if you go out" : "Keep the umbrella close";

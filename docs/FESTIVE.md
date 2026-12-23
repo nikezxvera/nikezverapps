@@ -25,10 +25,11 @@ No network: everything is decided by the phone's local calendar date. Windows an
 - Emoji: only Noto cats, plus (owner decision, Christmas Week only) the Noto Santa Claus figure as drawn art. Santa and Santa cat are never emoji characters in text; notification text keeps one plain cat emoji.
 - In-app wording uses "Doomsday Week" only: no film title, studio name or logos. Art is our own homage.
 
-## Copy (draft, keep short, Malaysian-friendly)
-- season card: label FESTIVE FORECAST, "0% snow. 100% Doom lah.", sub "Santa is on leave in Shah Alam. Doom Claus covers with an umbrella."
-- doomsday caption: "4 DAYS TO DOOMSDAY" ... "1 DAY TO DOOMSDAY"; Fri 18 "DOOMSDAY"; Sat-Sun "DOOMSDAY WEEK, FINAL DAYS". Card label DOOMSDAY WEEK; rotate lines that do not claim any weather: "Weather: yes. Doom: also yes.", "Doom Claus checked the sky. Respect.", "Mind the Doom, mind the rain lah.", "Almost here. Drink water."; Fri 18: "Doomsday Day. Fitting." with the real temperature and condition as sub.
-- christmas caption: "4 DAYS TO CHRISTMAS" ... "1 DAY TO CHRISTMAS"; Fri 25 "CHRISTMAS DAY"; Sat-Sun "BOXING WEEKEND". Card label CHRISTMAS WEEK; "0% snow. 100% jingle lah." ; Fri 25 label MERRY CHRISTMAS, "Selamat Hari Natal, Shah Alam.", sub "Zero snow, plenty of mamak."
+## Copy (keep short; for everyone: plain English, no Malay words, no single city)
+- These are Purrcast's lines (Dec 2026). Maps and Cats (`mapsandcats/festive.js`) still has the older ones.
+- season card: label FESTIVE FORECAST, "Santa is napping. Doom Claus is in.", sub "He brought an umbrella, just in case."
+- doomsday caption: "4 DAYS TO DOOMSDAY" ... "1 DAY TO DOOMSDAY"; Fri 18 "DOOMSDAY"; Sat-Sun "DOOMSDAY WEEK, FINAL DAYS". Card label DOOMSDAY WEEK; rotate lines that do not claim any weather: "Weather: yes. Doom: also yes.", "Doom Claus checked the sky. Respect.", "Mind the Doom. Mind the tail.", "Almost here. Drink water."; Fri 18: "Doomsday Day. Fitting." with the real temperature and condition as sub.
+- christmas caption: "4 DAYS TO CHRISTMAS" ... "1 DAY TO CHRISTMAS"; Fri 25 "CHRISTMAS DAY"; Sat-Sun "BOXING WEEKEND". Card label CHRISTMAS WEEK; "Santa Claws is on the way." (Sat-Sun "Leftovers first. Nap second.") ; Fri 25 label MERRY CHRISTMAS, "Santa Claws was here.", sub "Check under the tree. The cat did."
 - Maps and Cats: Doomsday Day (Fri 18): rare Doom Claus cat, "Doom Claus cats everywhere", 5x spawn that day, +90 XP each. Christmas Day (Fri 25): rare Santa cat "Santa cat is out for a walk", gift drop (+90 XP) at every catch.
 
 ## Art contract (made by the art step, `trio-art`)

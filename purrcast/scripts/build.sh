@@ -7,9 +7,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Bump both for every release; the in-app updater compares VERSION_CODE (it must always go up).
-VERSION_CODE=33
-VERSION_NAME=3.0.1
-RELEASE_NOTES="Friendlier words for everyone, wherever you are: new Christmas, Boxing Weekend and New Year lines on the festive card, and a simpler umbrella tip."
+VERSION_CODE=34
+VERSION_NAME=4.0.0
+RELEASE_NOTES="A brand new look. The weather card has a built-in clock, and the cat shoves every old minute off the shelf: tap him, or tap five times fast. Meet Captain Whiskers, whose cape grows with your streak. New fonts and a simpler, tidier layout."
 UPDATE_BASE=https://raw.githubusercontent.com/nikezxvera/nikezverapps/main/purrcast/dist
 
 DEPS=build/deps

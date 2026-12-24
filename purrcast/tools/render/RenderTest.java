@@ -272,4 +272,31 @@ public class RenderTest {
             save(b, "cat_hero_" + names[m] + "_" + look);
         }
     }
+
+    /** The whole app from a cold start: every tab, a few minutes of clock, away and back. Any crash fails it. */
+    @Test public void launch() throws Exception {
+        Assume.assumeTrue(part("launch"));
+        streak(29);
+        android.content.Context c = RuntimeEnvironment.getApplication();
+        Store.savePlace(c, Samples.place());
+        org.robolectric.android.controller.ActivityController<MainActivity> on = Robolectric.buildActivity(MainActivity.class).setup();
+        org.robolectric.shadows.ShadowLooper loop = Shadows.shadowOf(android.os.Looper.getMainLooper());
+        View root = on.get().getWindow().getDecorView();
+        for (String tab : new String[]{"Places", "Settings", "Today", "Settings", "Today"}) {
+            java.util.ArrayList<View> found = new java.util.ArrayList<View>();
+            root.findViewsWithText(found, tab, View.FIND_VIEWS_WITH_TEXT | View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+            Assert.assertFalse("tab " + tab, found.isEmpty());
+            View v = found.get(found.size() - 1);
+            while (v != null && !v.performClick()) v = v.getParent() instanceof View ? (View) v.getParent() : null;
+            loop.idleFor(Duration.ofSeconds(3));
+            shot(root, dp(390), dp(844), 0);
+        }
+        on.pause().stop();
+        loop.idleFor(Duration.ofMinutes(5));
+        on.restart().start().resume();
+        loop.idleFor(Duration.ofSeconds(5));
+        save(shot(root, dp(390), dp(844), 0), "launch");
+        Assert.assertTrue("no page reported a crash: " + Ui.lastError, Ui.lastError == null || Ui.lastError.length() == 0);
+        on.pause().stop().destroy();
+    }
 }

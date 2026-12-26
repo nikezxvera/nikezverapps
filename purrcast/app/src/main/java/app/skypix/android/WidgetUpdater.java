@@ -222,7 +222,7 @@ final class WidgetUpdater {
 
         // same weather, time, place, size and theme as last time: send the same pictures again instead of drawing new ones
         String key = kind + "|" + w + "x" + h + "|" + dark + "|" + d.units.fahrenheit + d.units.mph + d.units.h24 + "|" + d.bgAlpha + d.transparentDark + d.youTop + "," + d.youP0
-                + "|" + app.skypix.core.Glyphs.cats + app.skypix.core.Glyphs.festiveLook + (d.festive == null ? "" : d.festive.phase.id()) + (d.recap == null) + "|" + (d.weather == null ? 0 : d.weather.fetchedAtMs)
+                + "|" + app.skypix.core.Glyphs.cats + app.skypix.core.Glyphs.festiveLook + (d.festive == null ? "" : d.festive.phase.id()) + d.event + (d.recap == null) + "|" + (d.weather == null ? 0 : d.weather.fetchedAtMs)
                 + "|" + (d.place == null ? "" : d.place.title()) + "|" + (d.nowSec + d.tzOffset) / (isClock(variant) ? 60L : hourOnly(kind) ? 3600L : 300L);
         Flip old = FLIPS.get(id);
         RemoteViews kept = old != null && old.key.equals(key) ? old.views.get() : null;

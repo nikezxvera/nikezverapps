@@ -147,6 +147,7 @@ final class Places {
         if (s != null) {
             d.place = s.place;
             d.weather = loadWeather(c, s.id);
+            Store.dress(c, d);
         }
         applyBg(d, effectiveBg(c, widgetId));
         return d;

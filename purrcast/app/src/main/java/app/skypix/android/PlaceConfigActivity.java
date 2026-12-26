@@ -154,6 +154,7 @@ public final class PlaceConfigActivity extends Activity {
             if (s != null) {
                 d.place = s.place;
                 d.weather = Places.loadWeather(this, s.id);
+                Store.dress(this, d);
             }
             Places.applyBg(d, bg);
             float u = getResources().getDisplayMetrics().density;

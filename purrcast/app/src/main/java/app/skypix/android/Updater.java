@@ -164,6 +164,7 @@ final class Updater {
         to.city = from.city;
         to.region = from.region;
         to.country = from.country;
+        to.code = from.code;
     }
 
     private static void fetch(Context app, Place place) {

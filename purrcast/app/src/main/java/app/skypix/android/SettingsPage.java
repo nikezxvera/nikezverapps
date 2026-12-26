@@ -307,13 +307,13 @@ final class SettingsPage implements Page {
     }
 
     private void festive() {
-        group("Festive weeks").flag("Festive look", "4 Dec to 3 Jan: a Doom Claus hero cat, a festive card and snow", new Kit.Flag() {
+        group("Seasons and events").flag("Seasonal look", "Widgets dress up for the holidays and seasons where you are. In December the app joins in", new Kit.Flag() {
             @Override boolean on() { return Store.festiveOn(a); }
             @Override void set(boolean v) { Store.setFestiveOn(a, v); changed(); a.syncSnow(); }
         }).flag("Doomsday Week", "14 to 20 Dec: teal and iron, with a countdown", new Kit.Flag() {
             @Override boolean on() { return Store.doomsdayOn(a); }
             @Override void set(boolean v) { Store.setDoomsdayOn(a, v); changed(); a.syncSnow(); }
-        }).flag("Falling snow", "A few white dots drifting down", new Kit.Flag() {
+        }).flag("Falling snow", "In the app, 4 Dec to 3 Jan: a few white dots drifting down", new Kit.Flag() {
             @Override boolean on() { return Store.snowOn(a); }
             @Override void set(boolean v) { Store.setSnowOn(a, v); a.syncSnow(); }
         });

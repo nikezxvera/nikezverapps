@@ -26,6 +26,7 @@ final class ClockCards extends SkyArt {
 
     static void draw(Gfx g, int kind, float wDp, float hDp, float u, boolean dark, Cards.Data d) {
         ClockCards c = new ClockCards(g, dark, d);
+        c.kind = kind;
         c.wide = kind == Cards.CLOCK_DAY || kind == Cards.CLOCK_SCHEDULE || wDp >= 230 || wDp >= 2 * hDp;
         float k = clamp(Math.min(wDp / (c.wide ? wDp < 300 && hDp > 120 ? 300 : 338 : 158), hDp / 158), .55f, 1.35f);
         c.w = wDp / k;
@@ -105,7 +106,7 @@ final class ClockCards extends SkyArt {
 
     private void shelf() {
         String[] now = split(d.nowSec), old = split(d.nowSec - 60);
-        float floor = h - (wide ? 36 : 31), end = w - (wide ? 26 : 16), Z = Math.min(floor * .62f, wide ? 76 : 63), s = Z / 50, cs = wide ? Math.min(.62f, floor / 190) : .42f;
+        float floor = h - (wide ? 36 : 31), end = w - (wide ? 26 : 16), Z = Math.min(floor * .62f, wide ? 76 : 63), s = Z / 50, cs = wide ? Math.min(w < 310 ? .54f : .62f, floor / 190) * hatRoom() : .42f;
         float[] base = {-114, -86, -65.5f, -45, -17}, X = new float[5];
         for (int i = 0; i < 5; i++) X[i] = end + base[i] * s;
         float upper = wide ? 0 : Math.round(floor * .5f) + 1;
@@ -116,7 +117,7 @@ final class ClockCards extends SkyArt {
         if (t >= 0) while (i > 0 && !allSame(now, old, i)) i--;
         if (!wide && i < 3) i = 3;
         float[] at = wide ? X : new float[]{0, 0, 0, X[3], X[4]};
-        Push v = push(i, at, end, s, wide ? 14 : 5, (wide ? 14 : 15) * s + 110 * cs);
+        Push v = push(i, at, end, s, wide ? w < 310 ? 6 : 14 : 5, (wide ? 14 : 15) * s + 110 * cs);
         for (int q = 0; q < 5; q++) {
             if (!wide && q < 3) {
                 if (q < 2) digit(now[q], X[q + 3], upper, Z, 0, 1);   // the hour has its own shelf
@@ -126,9 +127,13 @@ final class ClockCards extends SkyArt {
         }
         if (!wide) plank(w - 100, w + 1, upper, false);
         if (cats) {
-            if (v.arm >= 0) g.line(v.cx + 64 * cs, floor - 17 * s, v.arm, floor - 17 * s, 22.5f * cs, FUR);
+            if (v.arm >= 0) {
+                g.line(v.cx + 64 * cs, floor - 17 * s, v.arm, floor - 17 * s, 22.5f * cs, FUR);
+                fist(v.arm - 3 * cs, floor - 17 * s, 1.02f * cs, 90);
+            }
             float y = floor - 111 * cs + v.cy * 116 * cs;
             Pose o = mood();
+            if (!v.busy && v.home) job(o); else dress(o);
             boolean open = o.brolly && v.home && !v.busy;
             o.brolly = false;
             if (v.busy) { o.face = BORED; o.pant = false; }
@@ -140,16 +145,24 @@ final class ClockCards extends SkyArt {
         }
         plank(-1, end, floor, false);
         wall(-1, floor + 5, end, h + 1);
+        trim(0, end, floor + 5);
         if (v.home && v.cy == 0 && v.arm < 0) paws(v.cx, floor, cs);
-        if (frost) lights(0, end, floor + 5);
-        float by = h - (frost ? 6 : wide ? 10 : 8), z = wide ? 13 : 12, a = wide ? 20 : 16;
+        float by = h - (event.length() > 0 ? 6 : wide ? 10 : 8), z = wide ? 13 : 12, a = wide ? 20 : 16;
         String day = wide ? date : date.substring(date.indexOf(',') + 2), side = half.length() > 0 ? half : wide ? words() : "";
         float right = end - 8 - txt(side, end - 8, by, z, BOLD, R, SOFT);
         fit(day, a, by, z, 9, PLAIN, L, SOFT, right - a - 8);
         if (wx == null) return;
-        if (!wide) { temp(deg(n.temp), 14, 31, 21, L, w - 110); return; }
-        float x = temp(deg(n.temp), 18, 37, 27) + 9;
-        fit(place(), x, 36, 13, 9, PLAIN, L, WHITE, Math.min(end - 92, frost || sky == SkyScene.Kind.SNOW || Z > 70 && floor - Z < 40 ? X[0] : w) - x);
+        // the place comes first, on its own line or with the temperature after it, and only a very long name is ever cut
+        if (!wide) {
+            fit(place(), 14, 19, 12.5f, 9.5f, BOLD, L, WHITE, w - 30);
+            temp(deg(n.temp), 14, 42, 21, L, w - 110);
+        } else if (h > 200) {
+            fit(place(), 19, 34, 18, 13, BOLD, L, WHITE, end - 92 - 19);
+            temp(deg(n.temp), 18, 74, 40, L, 120);
+        } else {
+            float e = 19 + fit(place(), 19, 35, 16, 12, BOLD, L, WHITE, end - 160) + 10;
+            temp(deg(n.temp), e, 37, 25, L, 80);
+        }
     }
 
     /** True when everything left of place i stayed as it was and i is where the change begins. */
@@ -167,29 +180,35 @@ final class ClockCards extends SkyArt {
         boolean tall = !wide && h > 200;
         float extra = h - 158, Z = wide ? 74 : 56, ty = wide ? h - 36 : tall ? h - 100 : h - 58;
         ground(h);
-        quiet = new float[][]{{0, ty - Z * .75f, wide ? w * .62f : w, ty + 8}};
+        quiet = new float[][]{{0, ty - Z * .75f, wide ? w * .62f : w, ty + 8}, {0, wide ? 0 : ty, wide ? w * .6f : 72, wide ? 40 : h}, {0, 0, wide ? 0 : w, 24}};
         if (!light) stars(w, h * .8f);
-        float x = 26 + (w - 52) * q, y = (wide ? 60 : 46) + extra * .3f - (float) Math.sin(Math.PI * q) * (wide ? 30 : 20) * (1 + extra / 158), r = (wide ? 17 : 14) * (1 + extra / 320);
+        float x = 26 + (w - 52) * q, y = (wide ? 81 : 50) + extra * .3f - (float) Math.sin(Math.PI * q) * (wide ? 30 : 14) * (1 + extra / 158), r = (wide ? 15 : 11) * (1 + extra / 320);
         if (light) {
             g.fillCircle(x, y, r, sky == SkyScene.Kind.CLEAR ? SUN : LOW_SUN);
-            if (!clear) cloud(wide ? 60 : 34, wide ? 46 : 42, .5f, black ? 0xFF26262B : d.youTop != 0 ? mix(d.youTop, WHITE, .2f) : sky == SkyScene.Kind.CLEAR ? 0xFF2E66B4 : sky == SkyScene.Kind.SUNSET ? 0xFF8E3A66 : 0xFF8E4676);
+            if (!clear) cloud(wide ? w * .7f : 34, wide ? 40 : 48, wide ? .5f : .42f, black ? 0xFF26262B : d.youTop != 0 ? mix(d.youTop, WHITE, .2f) : sky == SkyScene.Kind.CLEAR ? 0xFF2E66B4 : sky == SkyScene.Kind.SUNSET ? 0xFF8E3A66 : 0xFF8E4676);
         } else moon(x, y, r);
-        float x0 = wide ? 18 : 14, c = wide ? .736f : tall ? .7f : .56f, cx = w - 128 * c - (wide ? 14 : 8), cy = h - (wide ? 94 : 92) * c;
+        float x0 = wide ? 18 : 14, c = wide ? .736f : tall ? .7f : .5f * hatRoom(), cx = wide ? w - 128 * c - 14 : w - 147 * c - 5, cy = h - (wide ? 94 : 92) * c;
         float dx = x - cx - 64 * c, dy = y - cy - 66 * c, dd = Math.max(1, (float) Math.hypot(dx, dy));
         Pose o = new Pose(OPEN);
         o.gx = 7 * dx / dd;
         o.gy = 6 * dy / dd;
+        o.act = "reach";
+        season(h);
+        dress(o);
         cat(cx, cy, c, o);
+        if (cats) { g.push(cx, cy, c, c, 0); actFront("reach"); g.pop(); }
+        if (wide) cx -= 14 * c;   // the words stay clear of his paw
         float room = wide ? cx - x0 - (half.length() > 0 ? 30 : 6) : w - x0 - 10;
         while (Z > 30 && tw(time(), Z, BIG) > room) Z -= 1;
         float W = big(time(), x0, ty, Z);
         if (wide) {
             if (half.length() > 0) bold(half, x0 + W + 6, ty, 13);
-            float e = x0 + 2 + txt(date, x0 + 2, h - 14, 13) + 16;
-            if (wx != null) fit(warm() + " " + place(), e, h - 14, 13, 10, PLAIN, L, WHITE, cx - 1 - e);
+            txt(date, x0 + 2, h - 14, 13);
+            if (wx != null) { float e = x0 + 2 + fit(place(), x0 + 2, 31, 15, 12, BOLD, L, WHITE, w * .6f) + 9; temp(deg(n.temp), e, 32, 19, L, 60); }
         } else {
+            if (wx != null) fit(place(), x0, 20, 12.5f, 9.5f, BOLD, L, WHITE, w - 2 * x0 - 2);
             bold(half.length() > 0 ? half : warm(), x0 + 2, ty + 22, 13);
-            fit(date.substring(date.indexOf(',') + 2), x0 + 2, h - 16, 13, 9, PLAIN, L, WHITE, cx + 6 - x0);
+            fit(date.substring(date.indexOf(',') + 2), x0 + 2, tall ? ty + 38 : h - 16, 13, 9, PLAIN, L, WHITE, (cats && !tall ? cx - 20 * c : w - 14) - x0);
         }
     }
 
@@ -200,6 +219,9 @@ final class ClockCards extends SkyArt {
         return hour < 5 ? "Zoomies hour" : hour < 7 ? "Breakfast o'clock" : hour < 11 ? wet ? "Indoor cat day" : "Sunbeam patrol" : hour < 15 ? "Nap o'clock"
                 : hour < 17 ? "Window watching" : hour < 19 ? "Dinner o'clock" : hour < 22 ? "Cuddle time" : "Night patrol";
     }
+
+    /** Who sits on the shelf; his paws come after it. */
+    private Pose sitter;
 
     private void schedule() {
         int hr = sod / 3600;
@@ -217,20 +239,25 @@ final class ClockCards extends SkyArt {
         if (cats) {
             if (zoom) for (int i = 0; i < 3; i++) g.line(cx - 18 - (i == 1 ? 8 : i == 2 ? -2 : 0), floor - 128 * cs + 56 + 14 * i, cx - 4, floor - 128 * cs + 56 + 14 * i, 3, WHITE);
             Pose o = new Pose(face);
+            o.act = wet && hr >= 7 && hr < 11 ? "yarn" : hr >= 5 && hr < 7 || hr >= 17 && hr < 19 ? "bowl" : nap ? "nap" : hr >= 15 && hr < 17 ? "butterfly" : hr >= 19 && hr < 22 ? "mug" : hr >= 22 ? "torch" : "";
+            if (o.act.equals("torch")) cx -= 30;
+            if (nap) o.wear = "nightcap";
+            if (hr >= 19 && hr < 22) o.wear = "scarf";
+            dress(o);
+            sitter = o;
             o.lick = hr >= 5 && hr < 7 || hr >= 17 && hr < 19;
             o.gy = 4;
             float run = zoom && t >= 0 ? -60 * Math.abs((float) Math.sin(Math.PI * t / 800)) : 0, doze = nap ? 9 + (t < 0 ? 0 : 2 * (float) Math.sin(Math.PI * t / 800)) : 0;
             g.push(0, 0, 1, 1, 0);
             g.clipRect(-1, -1, w + 1, floor);
+            if (nap) back(cx, floor, cs, o);
             cat(cx + run, floor - 112 * cs + doze, cs, o);
             g.pop();
-            if (nap) {
-                txt("z", cx - 2, floor - 97 * cs, 22, BIG, Gfx.CENTER, WHITE);
-                txt("z", cx + 13, floor - 119 * cs, 15, BIG, Gfx.CENTER, WHITE);
-            }
+            if (nap) { g.push(cx, floor - 111 * cs, cs, cs, 0); actFront("nap"); g.pop(); }
         }
         plank(-1, w + 1, floor, true);
-        if (!nap && !(zoom && t >= 0)) paws(cx, floor, cs);
+        trim(0, w, floor + 5);
+        if (!nap && !(zoom && t >= 0) && sitter != null) front(cx, floor, cs, sitter);
         float used = 18 + bold(plan, 18, h - 13, 15);
         if (wx == null) return;
         String s = pick(13, PLAIN, w - 34 - used, warm() + " " + words(), warm());
@@ -246,6 +273,7 @@ final class ClockCards extends SkyArt {
         quiet = new float[][]{{0, 0, w, 62}};
         if (SkyScene.dark(sky)) stars(w, y - 10);
         else if (h > 190) weather(w * .5f, 92, 15, y);
+        season(y);
         float W = big(time(), 17, 54, 52);
         if (half.length() > 0) bold(half, 17 + W + 6, 54, 13);
         txt(date, w - 18, 30, 13, BOLD, R, WHITE);
@@ -259,7 +287,16 @@ final class ClockCards extends SkyArt {
             g.fillRect(l + (r - l) * sun0, y, w + 1, y + 7, SUN);
         }
         float x = l + (r - l) * f;
-        if (cats) cat(clamp(x - 64 * cs, 4, w - 128 * cs - 4), y - 114 * cs - walk, cs, new Pose(light ? GLAD : SHUT));
+        if (cats) {
+            float dx = clamp(x - 64 * cs, 4 + 16 * cs, w - 178 * cs - 4);
+            Pose o = new Pose(light ? GLAD : SHUT);
+            o.act = light ? "yarnR" : "nap";
+            dress(o);
+            if (!light && o.wear.length() == 0) o.wear = "nightcap";
+            g.push(dx, y - 111 * cs, cs, cs, 0); tail(-1); g.pop();
+            cat(dx, y - 114 * cs - walk, cs, o);
+            front(dx, y, cs, o);
+        }
         else g.fillCircle(x, y + 3, 8, WHITE);
         long to = light ? set : d.nowSec < rise ? rise : wx != null && wx.dayIndex(d.nowSec) + 1 < wx.dSunrise.length ? wx.dSunrise[wx.dayIndex(d.nowSec) + 1] : rise + 86400;
         String left = wx == null ? plan(sod / 3600, false) : (light ? "Sunset in " : "Sunrise in ") + Fmt.duration(to - d.nowSec);

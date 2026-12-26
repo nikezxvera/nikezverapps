@@ -273,7 +273,7 @@ final class Store {
     }
 
     // ---- Festive 2026 (docs/FESTIVE.md): decided by the phone's local date only, no network ----
-    /** The "Festive look" master switch (default on). Off means the normal app everywhere. */
+    /** The "Seasonal look" master switch (default on; called "Festive look" before 4.2). Off means the normal app and plain widgets everywhere. */
     static boolean festiveOn(Context c) { return sp(c).getBoolean("festive_on", true); }
     static void setFestiveOn(Context c, boolean v) { sp(c).edit().putBoolean("festive_on", v).apply(); }
     /** "Doomsday Week" (default on). Off turns the doomsday dates into the season look. */
@@ -439,7 +439,13 @@ final class Store {
         app.skypix.core.Festive.Info f = festive(c);
         d.festive = app.skypix.core.Festive.active(f) ? f : null;
         applyColors(c, d);
+        dress(c, d);
         return d;
+    }
+
+    /** The holiday or season for the place in {@code d}, unless "Seasonal look" is off. Doomsday Week keeps its own look. */
+    static void dress(Context c, Cards.Data d) {
+        d.event = !festiveOn(c) || d.festive != null && d.festive.phase == app.skypix.core.Festive.Phase.DOOMSDAY ? "" : app.skypix.core.Season.of(d);
     }
 
     // ---- notification de-duplication ----

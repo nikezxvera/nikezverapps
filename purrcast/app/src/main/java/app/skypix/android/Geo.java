@@ -39,6 +39,7 @@ final class Geo {
             p.city = n.city;
             p.region = first(a, "state", "region", "province");
             p.country = a.optString("country", "");
+            p.code = a.optString("country_code", "").toUpperCase(Locale.US);
             if (p.neighborhood.equals(p.city)) p.neighborhood = "";
             return p.city.length() > 0 || p.neighborhood.length() > 0 || p.region.length() > 0;
         } catch (Exception e) {

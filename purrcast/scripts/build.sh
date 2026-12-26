@@ -7,9 +7,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Bump both for every release; the in-app updater compares VERSION_CODE (it must always go up).
-VERSION_CODE=35
-VERSION_NAME=4.1.0
-RELEASE_NOTES="All widgets are redrawn. The cat now sits on almost all of them, under the real sky. On the Clock he pushes the old minute off the shelf when you unlock your phone. Clocks move on unlock too. The Flip clock is gone, so a Flip clock on your home screen will disappear."
+VERSION_CODE=36
+VERSION_NAME=4.2.0
+RELEASE_NOTES="Every widget cat now has his own thing to do, and it changes with the weather and the time of day. Widgets also dress up for holidays and seasons, picked by the place they show. Both main clocks now say where you are, up top. Prefer it plain? Turn off Seasonal look in Settings."
 UPDATE_BASE=https://raw.githubusercontent.com/nikezxvera/nikezverapps/main/purrcast/dist
 
 DEPS=build/deps

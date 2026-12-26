@@ -12,6 +12,8 @@ public final class Place {
     public String city = "";
     public String region = "";
     public String country = "";
+    /** Two letters, "MY". Empty for a place saved by an older version; {@link Season#code} then goes by the name. */
+    public String code = "";
 
     /** The city as people say it: a municipal body stored by an older version ("Majlis Perbandaran ...") shows as the place it governs. */
     private String cityName() {
@@ -52,7 +54,7 @@ public final class Place {
             o.put("lat", lat).put("lon", lon).put("acc", Double.isNaN(accuracyM) ? -1 : accuracyM)
                     .put("alt", Double.isNaN(altitudeM) ? -9999 : altitudeM).put("t", fixTimeMs)
                     .put("prov", provider).put("precise", precise).put("nb", neighborhood)
-                    .put("city", city).put("region", region).put("country", country);
+                    .put("city", city).put("region", region).put("country", country).put("cc", code);
         } catch (org.json.JSONException ignored) {
         }
         return o;
@@ -75,6 +77,7 @@ public final class Place {
             p.city = o.optString("city", "");
             p.region = o.optString("region", "");
             p.country = o.optString("country", "");
+            p.code = o.optString("cc", "");
             return p;
         } catch (Exception e) {
             return null;

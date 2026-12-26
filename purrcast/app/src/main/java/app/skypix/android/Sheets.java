@@ -217,6 +217,7 @@ final class Sheets {
                         p.city = x.optString("name");
                         p.region = x.optString("admin1", "");
                         p.country = x.optString("country", "");
+                        p.code = x.optString("country_code", "");
                         p.provider = "search";
                         hits.add(p);
                     }
@@ -420,6 +421,7 @@ final class Sheets {
                 {"The Cat Club", "Purrcast, Zamoled and Maps and Cats share one streak: opening any of them keeps it going, and the highest number wins. Nothing is uploaded; the apps only read each other's counts on your phone."},
                 {"The streak shield", "Install all three apps and your streak gets a shield. If you miss up to 7 days it saves your streak once, then it recharges after 7 days in a row. It works only while all three are installed."},
                 {"Rewards", "Every 10 days of streak earns a special wallpaper in Zamoled. A button appears on Today when one is ready; tap it and Zamoled opens it, ready to save. Your best streak counts, so a missed day never takes a reward away."},
+                {"Seasons and events", "Your widgets dress up for the holidays and seasons of the place they show. The date, the country and how far it is from the equator decide, all on your phone. Dates that follow the moon, like Eid, can be a day off where you are. To keep the widgets plain, turn off Seasonal look in Settings."},
                 {"Festive weeks, 4 Dec to 3 Jan", "Only your phone's date decides, nothing is downloaded. From 4 Dec the hero cat wears a Doom Claus look and a festive card shows on Today, with snow. Doomsday Week (14 to 20 Dec) goes teal and iron, with a countdown to Friday 18 and no snow. Christmas Week (21 to 27 Dec) brings a Santa-hat hero cat, a countdown to Friday 25, and your weather cat together with Santa cat. The hero cat only shows once all three apps are installed. Settings has a switch for each part."}};
         for (String[] p : parts) {
             box.addView(Kit.head(a, p[0], 17, Ui.primary(a)), Kit.lp(a, -1, -2, 22));

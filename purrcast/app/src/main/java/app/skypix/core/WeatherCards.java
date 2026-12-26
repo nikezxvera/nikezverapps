@@ -12,6 +12,7 @@ final class WeatherCards extends SkyArt {
     /** Draws the widget at {@code wDp} x {@code hDp}, {@code u} pixels to the dp. */
     static void draw(Gfx g, int kind, float wDp, float hDp, float u, boolean dark, Cards.Data d) {
         WeatherCards c = new WeatherCards(g, dark, d);
+        c.kind = kind;
         boolean icon = kind == Cards.ICON, strip = kind == Cards.HEADSUP && hDp < 100, flat = icon && hDp < 100 && wDp >= 100;
         c.wide = !strip && !icon && (wDp >= 230 || wDp >= 2 * hDp);
         float bw = icon ? (wDp < 100 ? 76 : 158) : strip ? 150 : c.wide ? (wDp < 300 && hDp > 120 ? 290 : 338) : 158, bh = icon ? (wDp < 100 ? 86 : flat ? 66 : 158) : strip ? 64 : 158;
@@ -92,10 +93,18 @@ final class WeatherCards extends SkyArt {
         float c = (w - 20) / many;
         g.push(0, 0, 1, 1, 0);
         g.clipRect(0, 0, w, floor);
-        for (int i = 0; i < many; i++) icon(hourIcon(from + i), 10 + c * (i + .5f), floor + (s + 2) * (1 - pop(200 + i * 110)), s);
+        for (int i = first && cats ? 1 : 0; i < many; i++) icon(hourIcon(from + i), 10 + c * (i + .5f), floor + (s + 2) * (1 - pop(200 + i * 110)), s);
+        Pose me = mood();
+        me.brolly = false;
+        me.act = "wave";
+        dress(me);
+        float ms = s / 128 * .8f, mx = 10 + c * .5f - 58 * ms;
+        if (first && cats) cat(mx, floor - 111 * ms, ms, me);
         g.pop();
         for (int i = 0; i < many; i++) temp(deg(hourTemp(from + i)), 10 + c * (i + .5f), floor - s * 1.11f, 17 * Math.min(1.2f, s / 46), MID, c - 2);
         plank(-1, w + 1, floor, true);
+        trim(0, w, floor + 5);
+        if (first) front(mx, floor, ms, me);
         for (int i = 0; i < many; i++) txt(hourName(from + i), 10 + c * (i + .5f), floor + 23, 13, first && i == 0 ? BOLD : PLAIN, MID, SOFT);
     }
 
@@ -103,6 +112,8 @@ final class WeatherCards extends SkyArt {
 
     private void empty(boolean icon, boolean strip) {
         Pose p = new Pose(OPEN);
+        p.act = "wave";
+        dress(p);
         if (icon) {
             plateAt("--", "", p, false);
             return;
@@ -133,7 +144,7 @@ final class WeatherCards extends SkyArt {
         ground(fl);
         weather(wide ? w * .55f : w - 28, wide ? 36 * q : 28, (wide ? 16 : 11) * q, fl);
         fit(place(), wide ? 19 : 14, wide ? 30 : 27, 13, 10, BOLD, L, WHITE, wide ? w * .55f - 76 : w - 72);
-        temp(temp(), wide ? 17 : 13, fl, (wide ? 92 : 62) * q, L, cats ? cx - (wide ? 17 : 5) : w - 30);
+        temp(temp(), wide ? 17 : 13, fl, (wide ? 92 : 62) * q, L, cats ? cx - (!wide ? 29 : w < 300 ? 40 : 17) : w - 30);
         sit(cx, fl, s, mood(), 200);
         shelf(fl);
         if (wide) {
@@ -280,9 +291,11 @@ final class WeatherCards extends SkyArt {
         Pose o = mood();
         if (o.face != SHUT || o.pant) o.face = OPEN;
         o.pant = o.brolly = false;
-        if (cats) cat(x - 64 * s * .92f, y - 66 * s * .92f, s * .92f, o);
+        job(o);
+        if (cats) cat(x - 64 * s * .92f, y - 60 * s * .92f, s * .92f, o);
         else g.fillCircle(x, y, r * .4f, WALL);
         shelf(fl);
+        if (cats) { g.push(x - 6, fl - 111 * s * 1.1f, s * 1.1f, s * 1.1f, 0); actFront("case"); g.pop(); }
         String name = p.shortName(), up = Double.isNaN(p.altitudeM) ? "" : Math.round(p.altitudeM) + " m up", acc = Float.isNaN(p.accuracyM) ? "" : "\u00b1" + Math.round(p.accuracyM) + " m";
         String under = p.country.length() > 0 && !p.country.equals(name) ? p.country : p.region.equals(name) ? "" : p.region;
         if (wide) {
@@ -304,7 +317,7 @@ final class WeatherCards extends SkyArt {
         if (tall) fit(under, 14, 50, 12.5f, 10, PLAIN, L, WHITE, w - 26);
         String[] line = tall ? new String[]{Fmt.coord(p.lat, true), Fmt.coord(p.lon, false), up, acc} : new String[]{Fmt.coord(p.lat, true), Fmt.coord(p.lon, false)};
         float s2 = (h - fl - 12) / line.length;
-        for (int i = 0; i < line.length; i++) txt(line[i], 14, fl + 8 + s2 * (i + .5f) + 4, 13, PLAIN, L, SOFT);
+        for (int i = 0; i < line.length; i++) txt(line[i], 14, fl + 8 + s2 * (i + .5f) + (event.length() > 0 ? 6 : 4), 13, PLAIN, L, SOFT);
     }
 
     // ---- sun and moon --------------------------------------------------------------------------------------------
@@ -391,7 +404,7 @@ final class WeatherCards extends SkyArt {
     private void moonW() {
         Moon.Phase p = Moon.at(d.nowSec);
         scene(SkyScene.Kind.NIGHT);
-        float fl = h - 49, r = wide ? clamp(fl * .4f, 38, 74) : clamp(Math.min(w * .24f, fl * .36f), 38, 60), x = w - r - 16, y = r + 14, s = wide ? .72f : clamp(fl * .0042f, .46f, .6f);
+        float fl = h - (event.length() > 0 ? 53 : 49), r = wide ? clamp(fl * .4f, 38, 74) : clamp(Math.min(w * .24f, fl * .36f), 38, 60), x = w - r - 16, y = r + 14, s = wide ? .72f : clamp(fl * .0042f, .46f, .6f);
         ground(fl);
         quiet = new float[][]{{x - r - 3, 0, w, y + r + 3}};
         stars(w, fl - 4);
@@ -426,9 +439,15 @@ final class WeatherCards extends SkyArt {
         Pose o = mood();
         o.brolly = o.muffs = false;
         boolean slim = w < 200;
-        if (face) sit(slim ? 4 : 8, h, slim ? .4f : .52f, o, 200);
+        o.act = "wave";
+        dress(o);
+        if (face) {
+            float s = slim ? .4f : .52f, cx = slim ? 14 : 18;
+            sit(cx, h, s, o, 200);
+            if (pop(200) >= 1) front(cx, h, s, o);
+        }
         else if (!cats) icon(in.icon, 34, h / 2 + 20, 48);
-        float x = face ? slim ? 60 : 84 : cats ? 16 : 64, right = w - (slim ? 12 : 16);
+        float x = face ? slim ? 70 : 94 : cats ? 16 : 64, right = w - (slim ? 12 : 16);
         if (wideStrip) right = temp(temp(), w - 20, h / 2 + 10, 27, R, 90) - 12;
         float room = right - x, z = wideStrip ? 19 : 18;
         while (z > (slim ? 10 : 13) && tw(in.shortTitle, z, BIG) > room) z -= .5f;
@@ -443,8 +462,8 @@ final class WeatherCards extends SkyArt {
         ground(fl);
         weather(w - 30, wide ? 28 : 23, wide ? 12 : 9, fl);
         fit(place(), x, 27, 13, 10, BOLD, L, WHITE, w - 90);
-        float cx = wide ? w - 128 * s - 60 : w - 128 * s - 6;
-        temp(temp(), x - 1, fl, wide ? 50 * Math.min(q, 1.6f) : tall ? 50 : 44, L, cats ? cx - x : w - 80);
+        float cx = w - 128 * s - (wide ? 60 : 48 * s);   // room for what he holds
+        temp(temp(), x - 1, fl, wide ? 50 * Math.min(q, 1.6f) : tall ? 50 : 44, L, cats ? cx - x - 2 : w - 80);
         sit(cx, fl, s, mood(), 200);
         shelf(fl);
         float room = w - 2 * x, z = 20, y = fl + 32, line = 23;
@@ -461,23 +480,24 @@ final class WeatherCards extends SkyArt {
 
     // ---- the weather icon ----------------------------------------------------------------------------------------
 
-    private void plate(boolean flat) { plateAt(temp(), words(), mood(), flat); }
+    private void plate(boolean flat) { plateAt(temp(), words(), job(mood()), flat); }
 
     /** No sky at all: the cat sits on a dark plate with the temperature. */
     private void plateAt(String temp, String words, Pose m, boolean flat) {
         boolean one = w < 100, big = !one && !flat;
         float H = one ? 34 : big ? 50 : 28, s = one ? .46f : big ? .96f : .36f, tz = one ? 18 : big ? 24 : 20;
-        if (m.brolly && cats) s = Math.min(s, (h - H - 1) / 137);   // room for the open umbrella
-        float W = one ? Math.max(62, tempW(temp, tz) + 22) : big ? 150 : Math.min(w, 190), x = (w - W) / 2, tall = s * (m.brolly ? 137 : 111), y = Math.min(h - H, h / 2 + (tall + H) / 2 - H), cx = one || big ? w / 2 - 64 * s : x + 10;
+        float head = 111 + hatTop(m);
+        if (cats) s = Math.min(s, (h - H - 1) / head);   // room for a tall hat
+        float W = one ? Math.max(62, tempW(temp, tz) + 22) : big ? 150 : Math.min(w, 190), x = (w - W) / 2, tall = s * head, y = Math.min(h - H, h / 2 + (tall + H) / 2 - H), cx = one || big ? w / 2 - 64 * s : x + 10;
         float e = pop(0);
         g.fillRoundRect(x, y, x + W, y + H, H / 2, WALL);
         if (cats) {
             g.push(0, 0, 1, 1, 0);
             g.clipRect(-20, -20, w + 20, y + 2);
-            if (m.brolly && e >= 1) brolly(cx + 64 * s, y - 87 * s, s * 1.3f);
+            if (e >= 1) back(cx, y + 3 * s, s, m);
             cat(cx, y - 108 * s + (1 - e) * 110 * s, s, m);
             g.pop();
-            if (e >= 1) paws(cx, y + (one ? 0 : 3), s);
+            if (e >= 1) front(cx, y + (one ? 0 : 3), s, m);
         } else if (wx != null) icon(Wmo.icon(n.code, n.isDay), cx + 64 * s, y, 150 * s);
         if (one) temp(temp, w / 2 + tz * .1f, y + 27, tz, MID, W - 10);
         else {
@@ -490,6 +510,9 @@ final class WeatherCards extends SkyArt {
     }
 
     // ---- steps, the old lines ------------------------------------------------------------------------------------
+
+    /** The warmest day. */
+    private static int hotDay(double[] v) { int b = 0; for (int i = 1; i < v.length; i++) if (v[i] > v[b]) b = i; return b; }
 
     private void steps(boolean day) {
         int di = wx.dayIndex(d.nowSec), have = day ? wx.dTime.length - di : hours(), many = Math.max(1, Math.min(have, wide ? (day ? 7 : (int) clamp(w / 56, 6, 8)) : (int) clamp(w / 52, 3, 5)));
@@ -505,10 +528,27 @@ final class WeatherCards extends SkyArt {
         String title = day ? "Highs this week" : "Next hours";
         if (wide && p + 14 + tw(title, 13, PLAIN) < r - 8) txt(title, Math.max(96, p + 14), 29, 13);
         for (int i = 0; i < many; i++) {
+            Pose star = null;
+            float starX = 0;
             float full = low - (float) ((low - top) * (1 - (Double.isNaN(v[i]) ? 1 : (hi - v[i]) / Math.max(4, hi - lo)))), y = low - (low - full) * pop(150 + i * 90), a = i * c;
-            icon(day ? Wmo.icon(wx.dCode[di + i], true) : hourIcon(i), a + c / 2, y + 1, wide ? 36 : 38);
+            boolean hero = cats && (day ? i == hotDay(v) : i == 0);
+            if (!hero) icon(day ? Wmo.icon(wx.dCode[di + i], true) : hourIcon(i), a + c / 2, y + 1, wide ? 36 : 38);
+            else {
+                float ks = .27f, up = day ? 0 : 13 + (t < 0 ? 0 : 7 * swing(800)), kx = a + c / 2 - 64 * ks + (day ? 0 : 5);
+                boolean warm = day && v[i] >= 22;
+                Pose o = new Pose(warm ? COOL : GLAD);
+                o.act = warm ? "lolly" : day ? "wave" : "";
+                dress(o);
+                if (!day) {
+                    g.push(kx, y - 111 * ks - up, ks, ks, -8); tail(-1); g.pop();
+                    for (int q = 0; q < 3; q++) g.line(a + c * .3f + q * 6, y - 3, a + c * .3f + q * 6, y - 8 + q, 1.6f, WHITE);
+                }
+                cat(kx, y - 111 * ks - up, ks, o);
+                if (day) { star = o; starX = kx; } else paws(kx, y - up, ks);
+            }
             wall(a, y + 5, a + c + (i == many - 1 ? 1 : .5f), h + 1);
             g.fillRect(a, y, a + c + .5f, y + 5, i == 0 ? TEAL : SOFT);
+            if (star != null) front(starX, y, .27f, star);   // his lolly goes over the step he sits on
             temp(deg(v[i]), a + c / 2 + 1, y + 26, 18, MID, c - 4);
             fit(day ? dayName(i) : hourName(i), a + c / 2 + (i == 0 ? 2.5f : i == many - 1 ? -2.5f : 0), h - 11, 12.5f, 9, i == 0 ? BOLD : PLAIN, MID, SOFT, c - 8);
         }
@@ -520,20 +560,21 @@ final class WeatherCards extends SkyArt {
         float fl = h - 35, q = clamp(fl / 123, 1, wide ? 1.9f : 1.5f), z = (wide ? 118 : 88) * q, most = w - (wide ? 60 : 26);
         String s = temp();
         while (z > 30 && tempW(s, z) > most) z -= 1;
-        float k = z / (wide ? 118 : 88) * .42f, top = fl - z * .675f, W = tw(s, z, BIG), x = (w - W) / 2 - (wide ? 0 : 6), cx = x + W * .72f - 64 * k, e = pop(500);
+        float k = z / (wide ? 118 : 88) * .42f * (hatRoom() < 1 ? .68f : 1), top = fl - z * .675f, W = tw(s, z, BIG), x = (w - W) / 2 - (wide ? 0 : 6), cx = x + W * .72f - 64 * k, e = pop(500);
         ground(fl);
         quiet = new float[][]{{cx, 0, cx + 128 * k, top}};
         weather(wide ? 74 : 30, wide ? 42 : 32, wide ? 18 : 12, fl);
+        Pose o = null;
         if (cats) {
-            Pose o = mood();
-            o.brolly = false;
+            o = job(mood());
             g.push(0, 0, 1, 1, 0);
             g.clipRect(0, 0, w, top + 5);
+            back(cx, top + 5, k, o);
             cat(cx, top - 88 * k + (1 - e) * 90 * k, k, o);
             g.pop();
         }
         temp(s, x, fl, z);
-        if (e >= 1) paws(cx, top + 2, k);
+        if (e >= 1 && o != null) front(cx, top + 2, k, o);
         shelf(fl);
         float a = wide ? 19 : 14, lo = wide ? w - 20 - hiloW(13.5f) : w - 14, p = a + fit(place(), a, h - 11, 13, 10, BOLD, L, SOFT, wide ? lo - a - 12 : w - 28);
         String c = words();
@@ -547,10 +588,23 @@ final class WeatherCards extends SkyArt {
         ground(h);
         boolean tall = !wide && h > 200;
         quiet = new float[][]{{0, 0, w * .7f, 96}, {0, h - 50, w * .75f, h}};
-        weather(w - (wide ? 62 : tall ? 46 : 32), wide ? 58 : tall ? 140 : 110, wide ? 26 : tall ? 30 : 17, h);
-        fit(place(), 15, 29, 14, 10, BOLD, L, WHITE, wide ? w * .55f : w - 28);
+        weather(wide ? w * .52f : tall ? 46 : w - 28, wide ? 40 : tall ? 140 : 28, wide ? 16 : tall ? 12 : 10, h);
+        float q = wide ? 1 : tall ? .8f : .45f, bx = w - 98 * q - (wide || tall ? 10 : 4);
+        if (cats) {
+            float by = (wide ? 92 : tall ? 150 : 106) + 2 * swing(1600), ks = .46f * q;
+            Pose o = job(new Pose(SHUT));
+            if (o.wear.length() == 0 && SkyScene.dark(sky)) o.wear = "nightcap";
+            o.act = "nap";
+            cloud(bx + 6 * q, by + 20 * q, 1.0f * q, mix(bands[1], WHITE, .28f));
+            g.push(bx + 4 * q, by - 47 * q, ks, ks, 0); actBack("nap"); g.pop();
+            cat(bx + 4 * q, by - 47 * q, ks, o);
+            cloud(bx + 4 * q, by + 27 * q, 1.08f * q, mix(bands[1], WHITE, .4f));
+            paws(bx + 4 * q, by + 6 * q, ks);
+            g.push(bx + 4 * q, by - 47 * q, ks, ks, 0); actFront("nap"); g.pop();
+        }
+        fit(place(), 15, 29, 14, 10, BOLD, L, WHITE, wide ? w * .52f - 45 : tall ? w - 28 : w - 73);
         temp(temp(), 13, 91, 66, L, w - (wide ? 160 : 20));
-        fit(words(), 15, h - 34, 14, 10, BOLD, L, WHITE, w - 28);
+        fit(words(), 15, h - 34, 14, 10, BOLD, L, WHITE, wide || tall || !cats ? w - 28 : bx - 24);
         hilo(15, h - 14, 13.5f, L);
     }
 
@@ -583,7 +637,7 @@ final class WeatherCards extends SkyArt {
             a = "Dry for";
             b = hrs == 1 ? "1 hour" : hrs + " hours";
             one = a + " " + b;
-            sub = "Dry paws. Nap time.";
+            sub = "Dry paws. Gone fishing.";
         }
         int bins = wide ? 12 : 8;
         double[] v = new double[bins];
@@ -609,8 +663,8 @@ final class WeatherCards extends SkyArt {
             fit(b, 14, 53, 20, 14, BIG, L, WHITE, w - 26);
         }
         Pose o = new Pose(wet ? OPEN : SHUT);
-        o.brolly = wet && !hat;
-        sit(wide ? 22 : 5, fl, s, o, 200);
+        o.brolly = wet;
+        sit(wide ? 22 : 5, fl, s * hatRoom(), o, 200);
         for (int i = 0; i < bins; i++) {
             float x = x0 + i * bw;
             if (v[i] < .1) g.fillCircle(x + bw / 2 - 2, fl - 8, 2.4f, WHITE);
@@ -653,7 +707,7 @@ final class WeatherCards extends SkyArt {
         int many = p.slots.size();
         float x0 = wide ? (cats ? 106 : 20) : (cats ? 58 : 14), bw = (w - x0 - (wide ? 16 : 10)) / many, gap = bw > 9 ? 4 : 1.6f, tallest = clamp(fl - y - 16, 24, 170), k = wide ? .6f * clamp(fl / 126, 1, 1.2f) : .38f;
         Pose o = new Pose(!up ? SHUT : p.peakUv >= 3 ? COOL : GLAD);
-        sit(wide ? 12 : 4, fl, k, o, 200);
+        sit(wide ? 12 : up ? 4 : 8, fl, k, o, 200);
         float peak = x0;
         for (int i = 0; i < many; i++) {
             UvPlan.Slot s = p.slots.get(i);
@@ -680,7 +734,7 @@ final class WeatherCards extends SkyArt {
         quiet = new float[][]{{0, 0, wide ? cx - 6 : w, wide ? fl : 74}};
         weather(wide ? w * .55f : 28, wide ? 32 : 96, wide ? 13 : 10, fl);
         Pose p = new Pose(o.cat == Icon.MASK ? BORED : n.isDay && (o.cat == Icon.SWEAT || o.cat == Icon.SHADES || o.cat == Icon.SUN) ? COOL : GLAD);
-        p.brolly = o.cat == Icon.UMBRELLA && !hat;
+        p.brolly = o.cat == Icon.UMBRELLA && sky != SkyScene.Kind.SNOW;
         p.muffs = !p.brolly && (o.cat == Icon.SHIVER || sky == SkyScene.Kind.SNOW);
         p.mask = o.cat == Icon.MASK;
         float room = wide ? cx - 26 : w - 26, z = wide ? 26 : 19;
@@ -755,8 +809,9 @@ final class WeatherCards extends SkyArt {
                 Pose p = new Pose(SHUT);
                 p.pant = true;
                 sit(a + c / 2 - 64 * k, fl - H, k, p, 700);
-            }
-            bar(l, fl - H, r, fl, Math.min(5, (r - l) / 3), i == hot ? SUN : 0xFFF2B27A);
+                bar(l, fl - H, r, fl, Math.min(5, (r - l) / 3), SUN);
+                if (pop(700) >= 1) front(a + c / 2 - 64 * k, fl - H, k, p);
+            } else bar(l, fl - H, r, fl, Math.min(5, (r - l) / 3), 0xFFF2B27A);
             double mm = rc.rain[i];
             if (!Double.isNaN(mm) && mm >= 1) g.fillRect(l, fl - (3 + (float) (mm / rainy) * 9) * e, r, fl + 1, RAIN);
             String s = deg(rc.max[i]);

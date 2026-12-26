@@ -200,6 +200,7 @@ public class MainActivity extends Activity {
         }
         d.place = s.place;
         d.weather = Places.loadWeather(this, s.id);
+        Store.dress(this, d);
         d.recap = null;   // the weekly recap is about where you are
         return d;
     }

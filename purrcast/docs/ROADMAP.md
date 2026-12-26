@@ -112,10 +112,22 @@ The owner approved the mock of 4 clocks and 17 weather widgets.
 - **Checks**: `WidgetsTest` (no word leaves a widget or lands on another, all sizes and settings, missing numbers, the animation ends still); `scripts/render.sh <dir> widgets` draws them with Android's own graphics and runs the unlock animation. `WidgetBoard` makes a sheet of any widget, size, sky and look.
 - **Changed content**: wide Now shows feels-like instead of humidity; Details has no dew point, air temperature or wind direction; Location has no signal bars. The masked super cat is no longer on widgets, only in the app.
 
+## Released: busy cats and seasons (4.2.0, code 36)
+
+The owner approved the mock (name on top, a different act per widget, seasonal look, paw rules).
+
+- **Acts**: `SkyArt.job` picks what the cat of each widget does from the weather and the hour (Now bats at a butterfly, Forecast has binoculars, Rain soon goes fishing ...); `actBack`/`actFront` draw it, `dress` adds the clothes.
+- **Paw rule (owner)**: the pink beans show only when the open palm faces you (`palm`). Holding something shows the back of the paw wrapped around it (`arm`, the thing, `fist`), and a paw resting on a shelf is `paws`.
+- **Seasons**: `core/Season.java` turns the date at the place, its country and its latitude into one event. Moon-based days come from tables to 2045; Eid can be a day off. No four seasons closer than 28 degrees to the equator, no winter or snow where the coming days are warmer than 10 on average. Lunar New Year, Eid, Diwali and Mid-Autumn decorate the sky and shelf, never the cat. National days use a made-up flag. When two overlap, the one whose own day is nearer wins.
+- **Switch**: "Seasonal look" is the old "Festive look" (`festive_on`), so anyone who had turned that off gets plain widgets. In Doomsday Week the widgets have no other event. The Today screen still follows `core/Festive.java` only.
+- **Places** store the two-letter country (`cc`). Older saves are matched by the country's name until the next lookup.
+- **Small sizes**: things that hang from the sky are left out where words stand there.
+- **Checks**: `SeasonTest` (dates per country), `WidgetsTest` (every event on every widget and size, ordinary place names never cut, both main clocks say where). Not on a real phone yet.
+
 ## Other ideas not built yet
 - Pollen / allergy levels.
 - Ongoing notification or lock-screen line.
-- Mascot widget that reacts (asleep at night, awake at sunrise, purrs when petted), seasonal costumes.
+- Mascot widget that reacts (asleep at night, awake at sunrise, purrs when petted), more costumes.
 - OTA polish: changelog screen, Wi-Fi only installs, rollback. Translations, settings backup/restore.
 
 ## The trinity: Purrcast, Zamoled, Maps and Cats

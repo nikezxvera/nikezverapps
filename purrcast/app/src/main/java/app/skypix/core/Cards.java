@@ -30,6 +30,8 @@ public final class Cards {
         public int tzOffset;
         /** The festive phase on this phone right now (switches already applied), or null for the normal app. */
         public Festive.Info festive;
+        /** The holiday or season to dress the widgets for ({@link Season}), or "" for everyday. */
+        public String event = "";
         /** True only on the Today screen: adds the countdown caption under the temperature. */
         public boolean festiveCaption;
         /** Seconds into the 5 s unlock animation, or a negative value for the static card. */

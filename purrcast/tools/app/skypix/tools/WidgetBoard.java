@@ -25,6 +25,8 @@ public final class WidgetBoard {
         if (look.equals("glass")) d.bgAlpha = .6f;
         if (look.equals("you")) { d.youTop = 0xFF5B5F8E; d.youBottom = 0xFF434A78; d.youP0 = 0xFFBFC2FF; d.youP1 = 0xFFE0E0FF; }
         if (has(opts, "fest") || has(opts, "xmas")) d.festive = Festive.on(2026, 12, has(opts, "xmas") ? 25 : 10);
+        if (has(opts, "xmas")) d.event = "xmas";
+        for (String o : opts.split(",")) if (o.startsWith("ev:")) d.event = o.substring(3);
         if (has(opts, "long")) { d.place.city = "Llanfairpwllgwyngyllgogerychwyrn"; d.place.region = "Isle of Anglesey"; d.place.country = "United Kingdom"; }
         if (has(opts, "none")) d.weather = null;
         return d;

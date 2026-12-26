@@ -102,7 +102,7 @@ Contract: `docs/FESTIVE.md`, vectors `docs/festive-vectors.json`, art list `docs
 - **Fonts**: Anybody (headings, numbers) and Recursive (the rest) in `res/font`, set in `Kit`; type sizes are smaller everywhere. Home-screen widgets use them too since 4.1.0.
 - **Checks**: `scripts/test.sh` (`SkySceneTest`), `scripts/render.sh <dir>` draws the real screens to PNG on a computer: every sky, the whole push, five taps, 288 to 600dp, 200% text, light theme, no animations, no cats. Not on a real phone yet: smoothness, battery, TalkBack.
 
-## Built, waiting for "release ota": the widget redesign (4.1.0, code 35)
+## Released: the widget redesign (4.1.0, code 35)
 
 The owner approved the mock of 4 clocks and 17 weather widgets.
 

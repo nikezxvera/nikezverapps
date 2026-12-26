@@ -73,7 +73,7 @@ final class WeatherShare {
                 + ". High " + d.units.t(d.weather.todayMax(d.nowSec)) + ", low " + d.units.t(d.weather.todayMin(d.nowSec)) + ". Sent from Purrcast.";
     }
 
-    /** The portrait picture: a sky-tinted backdrop, the tall Now card, and a quiet footer. */
+    /** The portrait picture: a sky-tinted backdrop, the big Now card, and a quiet footer. */
     static Bitmap render(Context c, Cards.Data d) {
         Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
@@ -87,7 +87,9 @@ final class WeatherShare {
         cv.translate(90, 110);
         Cards.Data cd = d;
         cd.anim = -1;
-        Cards.render(new AndroidGfx(cv).inApp(c), Cards.NOW, 300, 400, u, true, cd);
+        cd.transparentDark = false;   // a picture has no wallpaper to look through to
+        cd.bgAlpha = 1;
+        Cards.render(new AndroidGfx(cv).ownFonts(c), Cards.NOW, 300, 400, u, false, cd);
         cv.restore();
         p.setColor(0xCCFFFFFF);
         p.setTypeface(Kit.display(c));

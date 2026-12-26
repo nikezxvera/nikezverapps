@@ -87,7 +87,10 @@ final class WidgetUpdater {
             if (!isClock(v)) continue;
             for (int id : m.getAppWidgetIds(new ComponentName(app, Widgets.ALL[v]))) {
                 try {
-                    update(app, m, v, id, null);
+                    synchronized (FLIPS) {
+                        if (playing) return;   // the unlock animation shows the clocks now; updateAll follows it with the right minute
+                        update(app, m, v, id, null);
+                    }
                 } catch (Throwable t) {
                     Ui.report("clock widget", t);
                 }
@@ -125,8 +128,8 @@ final class WidgetUpdater {
         int pw = Math.max(1, Math.round(w * u)), ph = Math.max(1, Math.round(h * u));
 
         RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_frame);
-        if (onlyTheme != 1) rv.setImageViewBitmap(R.id.img_light, draw(kind, w, h, u, pw, ph, false, d));
-        if (onlyTheme != 0) rv.setImageViewBitmap(R.id.img_dark, draw(kind, w, h, u, pw, ph, true, d));
+        if (onlyTheme != 1) rv.setImageViewBitmap(R.id.img_light, draw(ctx, kind, w, h, u, pw, ph, false, d));
+        if (onlyTheme != 0) rv.setImageViewBitmap(R.id.img_dark, draw(ctx, kind, w, h, u, pw, ph, true, d));
         rv.setContentDescription(R.id.root, Cards.describe(kind, d));
 
         Intent i = new Intent(ctx, MainActivity.class).setAction(Intent.ACTION_MAIN)
@@ -170,65 +173,91 @@ final class WidgetUpdater {
     private static final java.util.Map<Integer, Flip> FLIPS = new java.util.concurrent.ConcurrentHashMap<Integer, Flip>();
     private static int[] frameIds;
 
-    static final int ANIM_FRAMES = 33;
-    static final int ANIM_INTERVAL_MS = 150;
+    /** True while the unlock animation plays: the minute tick leaves the clocks alone then, and the still widgets follow right after. */
+    static volatile boolean playing;
 
     /**
-     * Sends every widget ONE update that carries the whole animation as a ViewFlipper of pre-drawn frames;
+     * Sends every widget ONE update that carries the whole animation as a ViewFlipper of pre-drawn pictures;
      * the launcher then plays it by itself, so nothing depends on how fast it accepts updates.
-     * The caller restores the normal static widgets afterwards with {@link #updateAll}.
+     * All of them are drawn first and sent together, so the widgets move at the same time.
+     * The caller restores the still widgets afterwards with {@link #updateAll}.
+     *
+     * @return how long to let them play, in milliseconds (0 = no widgets)
      */
-    static void animateAll(Context ctx, Cards.Data d, boolean dark) {
+    static long animateAll(Context ctx, boolean dark) {
         AppWidgetManager m = AppWidgetManager.getInstance(ctx);
         android.util.DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
         long limit = (long) (dm.widthPixels * (long) dm.heightPixels * 4L * 1.5);
+        java.util.Map<Integer, RemoteViews> all = new java.util.LinkedHashMap<Integer, RemoteViews>();
+        int longest = 0;
         for (int v = 0; v < Widgets.ALL.length; v++) {
-            if (isClock(v)) continue; // clocks keep ticking instead of playing the weather animation
-            int[] ids = m.getAppWidgetIds(new ComponentName(ctx, Widgets.ALL[v]));
-            for (int id : ids) {
+            for (int id : m.getAppWidgetIds(new ComponentName(ctx, Widgets.ALL[v]))) {
                 try {
-                    pushFlipbook(ctx, m, v, id, d, dark, limit);
+                    all.put(id, flipbook(ctx, m, v, id, dark, limit));
+                    longest = Math.max(longest, Cards.playFor(Variants.KIND[v]));
                 } catch (Throwable t) {
                     Ui.report("animate widget " + Variants.KEY[v], t);
                 }
             }
         }
+        synchronized (FLIPS) {
+            playing = true;
+            for (java.util.Map.Entry<Integer, RemoteViews> e : all.entrySet()) {
+                try {
+                    m.updateAppWidget(e.getKey(), e.getValue());
+                } catch (Throwable t) {
+                    Ui.report("play widget", t);
+                }
+            }
+        }
+        return longest * (long) Cards.PICTURE_MS;
     }
 
-    private static void pushFlipbook(Context ctx, AppWidgetManager m, int variant, int id, Cards.Data unused, boolean dark, long limit) {
+    private static RemoteViews flipbook(Context ctx, AppWidgetManager m, int variant, int id, boolean dark, long limit) {
         int kind = Variants.KIND[variant];
         Cards.Data d = Places.dataForWidget(ctx, id);
         int[] wh = sizeFor(m, variant, id);
         int w = wh[0], h = wh[1];
         float u0 = ctx.getResources().getDisplayMetrics().density;
-        // keep all frames of this widget well inside the system's per-update bitmap budget
-        double budget = limit * 0.4;
-        double full = (double) ANIM_FRAMES * 4.0 * (w * u0) * (h * u0);
-        float scale = (float) Math.max(0.25, Math.min(0.8, Math.sqrt(budget / full)));
-        float u = u0 * scale;
-        int pw = Math.max(1, Math.round(w * u)), ph = Math.max(1, Math.round(h * u));
 
-        // same weather, hour, place, size and theme as last time: send the same frames again instead of drawing 33 new ones
-        String key = kind + "|" + pw + "x" + ph + "|" + dark + "|" + d.units.fahrenheit + d.units.mph + d.units.h24 + "|" + d.bgAlpha + d.transparentDark + d.youTop + "," + d.youP0
-                + "|" + app.skypix.core.Glyphs.cats + app.skypix.core.Glyphs.festiveLook + "|" + (d.weather == null ? 0 : d.weather.fetchedAtMs) + "|" + (d.place == null ? "" : d.place.title())
-                + "|" + d.nowSec / (hourOnly(kind) ? 3600L : 300L);
+        // same weather, time, place, size and theme as last time: send the same pictures again instead of drawing new ones
+        String key = kind + "|" + w + "x" + h + "|" + dark + "|" + d.units.fahrenheit + d.units.mph + d.units.h24 + "|" + d.bgAlpha + d.transparentDark + d.youTop + "," + d.youP0
+                + "|" + app.skypix.core.Glyphs.cats + app.skypix.core.Glyphs.festiveLook + (d.festive == null ? "" : d.festive.phase.id()) + (d.recap == null) + "|" + (d.weather == null ? 0 : d.weather.fetchedAtMs)
+                + "|" + (d.place == null ? "" : d.place.title()) + "|" + (d.nowSec + d.tzOffset) / (isClock(variant) ? 60L : hourOnly(kind) ? 3600L : 300L);
         Flip old = FLIPS.get(id);
         RemoteViews kept = old != null && old.key.equals(key) ? old.views.get() : null;
-        if (kept != null) {
-            m.updateAppWidget(id, kept);
-            return;
-        }
+        if (kept != null) return kept;
         FLIPS.remove(id);
 
+        // rain, stars and resting cats repeat: draw thumbnails first to see which pictures are really different
+        int n = Cards.PICTURES, tw = Math.max(1, Math.round(w * .5f)), th = Math.max(1, Math.round(h * .5f));
+        int[] same = new int[n];
+        Bitmap[] small = new Bitmap[n];
+        int different = 0;
+        for (int i = 0; i < n; i++) {
+            d.anim = i * Cards.PICTURE_MS / 1000f;
+            Bitmap b = draw(ctx, kind, w, h, .5f, tw, th, dark, d);
+            same[i] = i;
+            for (int j = i - 1; j >= 0 && same[i] == i; j--) if (small[j] != null && b.sameAs(small[j])) same[i] = j;
+            if (same[i] == i) { small[i] = b; different++; } else b.recycle();
+        }
+        for (Bitmap b : small) if (b != null) b.recycle();
+
+        // keep all pictures of this widget well inside the system's per-update bitmap budget; fewer pictures can be sharper
+        double full = (double) different * 4.0 * (w * u0) * (h * u0);
+        float u = u0 * (float) Math.max(0.25, Math.min(1, Math.sqrt(limit * 0.4 / full)));
+        int pw = Math.max(1, Math.round(w * u)), ph = Math.max(1, Math.round(h * u));
         RemoteViews rv = new RemoteViews(ctx.getPackageName(), R.layout.widget_anim);
         if (frameIds == null) {
-            int[] ids = new int[ANIM_FRAMES];
-            for (int i = 0; i < ANIM_FRAMES; i++) ids[i] = ctx.getResources().getIdentifier("f" + i, "id", ctx.getPackageName());
+            int[] ids = new int[n];
+            for (int i = 0; i < n; i++) ids[i] = ctx.getResources().getIdentifier("f" + i, "id", ctx.getPackageName());
             frameIds = ids;
         }
-        for (int i = 0; i < ANIM_FRAMES; i++) {
-            d.anim = i * ANIM_INTERVAL_MS / 1000f;
-            rv.setImageViewBitmap(frameIds[i], draw(kind, w, h, u, pw, ph, dark, d));
+        Bitmap[] pic = new Bitmap[n];
+        for (int i = 0; i < n; i++) {
+            d.anim = i * Cards.PICTURE_MS / 1000f;
+            pic[i] = same[i] == i ? draw(ctx, kind, w, h, u, pw, ph, dark, d) : pic[same[i]];   // RemoteViews carries a repeated bitmap once
+            rv.setImageViewBitmap(frameIds[i], pic[i]);
         }
         d.anim = -1;
         rv.setContentDescription(R.id.root, Cards.describe(kind, d));
@@ -238,7 +267,7 @@ final class WidgetUpdater {
         rv.setOnClickPendingIntent(R.id.root, PendingIntent.getActivity(ctx, 100 + variant, in,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         FLIPS.put(id, new Flip(key, rv));
-        m.updateAppWidget(id, rv);
+        return rv;
     }
 
     /** Cards that only change with the hour; the others count minutes ("rain in 20 min", daylight left). */
@@ -246,9 +275,9 @@ final class WidgetUpdater {
         return kind == Cards.NOW || kind == Cards.NOW_WIDE || kind == Cards.ICON || kind == Cards.BIG || kind == Cards.CLASSIC || kind == Cards.FORECAST || kind == Cards.LINE_DAILY;
     }
 
-    static Bitmap draw(int kind, int wDp, int hDp, float u, int pw, int ph, boolean dark, Cards.Data d) {
+    static Bitmap draw(Context ctx, int kind, int wDp, int hDp, float u, int pw, int ph, boolean dark, Cards.Data d) {
         Bitmap b = Bitmap.createBitmap(pw, ph, Bitmap.Config.ARGB_8888);
-        Cards.render(new AndroidGfx(new Canvas(b)), kind, pw / u, ph / u, u, dark, d);
+        Cards.render(new AndroidGfx(new Canvas(b)).ownFonts(ctx), kind, pw / u, ph / u, u, dark, d);
         return b;
     }
 }

@@ -53,4 +53,18 @@ public interface Gfx {
     void clipRoundRect(float l, float t, float r, float b, float radius);
 
     void restoreClip();
+
+    /** Moves, scales and turns everything drawn until {@link #pop}. */
+    void push(float dx, float dy, float sx, float sy, float degrees);
+
+    void pop();
+
+    /** Keeps later drawing inside the box until the {@link #pop} of the push it was called in. */
+    void clipRect(float l, float t, float r, float b);
+
+    /** Fills an outline written as SVG path text. */
+    void fillPath(String d, int argb);
+
+    /** Draws along an SVG path with round ends. */
+    void strokePath(String d, float width, int argb);
 }

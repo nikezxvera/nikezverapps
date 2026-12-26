@@ -226,14 +226,6 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_clock_2x2" />
         </receiver>
-        <receiver android:name="app.skypix.android.Widgets$Flip4x2" android:exported="false" android:label="@string/w_flip_4x2">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_flip_4x2" />
-        </receiver>
-        <receiver android:name="app.skypix.android.Widgets$Flip2x2" android:exported="false" android:label="@string/w_flip_2x2">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_flip_2x2" />
-        </receiver>
         <receiver android:name="app.skypix.android.Widgets$Sky4x2" android:exported="false" android:label="@string/w_sky_4x2">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_sky_4x2" />
@@ -321,10 +313,6 @@
         <receiver android:name="app.skypix.android.Widgets$Clock" android:exported="false" android:label="@string/w_clock">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_clock" />
-        </receiver>
-        <receiver android:name="app.skypix.android.Widgets$Flip" android:exported="false" android:label="@string/w_flip">
-            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
-            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_flip" />
         </receiver>
         <receiver android:name="app.skypix.android.Widgets$Sky" android:exported="false" android:label="@string/w_sky">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

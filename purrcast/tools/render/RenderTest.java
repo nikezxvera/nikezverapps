@@ -219,6 +219,74 @@ public class RenderTest {
         save(sheet(all, 2), "share");
     }
 
+    /** The home-screen widgets drawn by Android itself, with the app's fonts, in the three looks; then a few moments of the unlock animation. */
+    @Test public void widgets() throws Exception {
+        Assume.assumeTrue(part("widgets"));
+        java.util.List<Bitmap> all = new java.util.ArrayList<Bitmap>();
+        String[] skies = {"partly", "rain", "night", "snow"};
+        int n = 0;
+        for (int kind = 0; kind < Cards.COUNT; kind++) {
+            if (kind == Cards.NOW_WIDE || kind == 17) continue;
+            Cards.Data d = data(skies[n++ % 4], false);
+            d.transparentDark = n % 3 == 0;
+            for (int w : new int[]{338, 158}) {
+                if (w == 158 && (kind == Cards.CLOCK_DAY || kind == Cards.CLOCK_SCHEDULE)) continue;
+                int h = kind == Cards.HEADSUP && w == 338 ? 64 : 158;
+                all.add(WidgetUpdater.draw(a, kind, w, h, 1.2f, Math.round(w * 1.2f), Math.round(h * 1.2f), n % 3 != 1, d));
+            }
+        }
+        save(sheet(all, 6), "widgets");
+        all.clear();
+        Cards.Data d = data("rain", false);
+        for (int i = 0; i < Cards.PICTURES; i += 3) {
+            d.anim = i * Cards.PICTURE_MS / 1000f;
+            all.add(WidgetUpdater.draw(a, Cards.CLOCK_BIG, 338, 158, 1, 338, 158, false, d));
+        }
+        save(sheet(all, 5), "widgets-push");
+    }
+
+    /** The unlock animation on real widgets: it is sent, fits Android's limit, plays, and leaves the still widgets behind. */
+    @Test @Config(qualifiers = "w384dp-h832dp-xxhdpi") public void unlock() throws Exception {
+        Assume.assumeTrue(part("widgets"));
+        android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(a);
+        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+        long limit = (long) (dm.widthPixels * (long) dm.heightPixels * 6L);
+        int[] ids = new int[4];
+        String[] keys = {"clock", "now", "hourly", "catclock"};
+        for (int i = 0; i < 4; i++) {
+            int v = java.util.Arrays.asList(app.skypix.core.Variants.KEY).indexOf(keys[i]);
+            Assert.assertTrue(keys[i], v >= 0);
+            @SuppressWarnings("unchecked") Class<? extends android.appwidget.AppWidgetProvider> c = (Class<? extends android.appwidget.AppWidgetProvider>) Widgets.ALL[v];
+            ids[i] = Shadows.shadowOf(m).createWidget(c, app.skypix.weather.R.layout.widget_frame);
+            android.os.Bundle o = new android.os.Bundle();
+            o.putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 338);
+            o.putInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 158);
+            m.updateAppWidgetOptions(ids[i], o);
+        }
+        long t0 = System.nanoTime(), ms = WidgetUpdater.animateAll(a, false), took = (System.nanoTime() - t0) / 1000000;
+        Assert.assertEquals(3700, ms);
+        Assert.assertTrue(WidgetUpdater.playing);
+        for (int i = 0; i < 4; i++) {
+            View w = Shadows.shadowOf(m).getViewFor(ids[i]);
+            android.widget.ViewFlipper f = w.findViewById(app.skypix.weather.R.id.flipper);
+            Assert.assertNotNull("plays " + keys[i], f);
+            Assert.assertEquals(Cards.PICTURES, f.getChildCount());
+            java.util.Set<Bitmap> all = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Bitmap, Boolean>());
+            for (int j = 0; j < f.getChildCount(); j++) all.add(((android.graphics.drawable.BitmapDrawable) ((android.widget.ImageView) f.getChildAt(j)).getDrawable()).getBitmap());
+            long bytes = 0;
+            for (Bitmap b : all) bytes += b.getAllocationByteCount();
+            Bitmap one = all.iterator().next();
+            System.out.println("UNLOCK " + keys[i] + ": " + all.size() + " pictures of " + one.getWidth() + "x" + one.getHeight() + ", " + bytes / 1024 + " KB of " + limit / 1024);
+            Assert.assertTrue("fits the limit", bytes < limit * .6);
+        }
+        System.out.println("UNLOCK drawing took " + took + " ms");
+        WidgetUpdater.updateClocks(a);
+        Assert.assertNotNull("the minute tick waits", Shadows.shadowOf(m).getViewFor(ids[0]).findViewById(app.skypix.weather.R.id.flipper));
+        WidgetUpdater.playing = false;
+        WidgetUpdater.updateAll(a);
+        Assert.assertNull("still again", Shadows.shadowOf(m).getViewFor(ids[0]).findViewById(app.skypix.weather.R.id.flipper));
+    }
+
     private void streak(int days) {
         a.getSharedPreferences("skypix", 0).edit().putInt("streak_count", days).putInt("streak_best", days).putBoolean("shield_ready", true).putLong("streak_last", Store.dayNumber()).putInt("burst_step", days / 10).commit();
     }

@@ -76,14 +76,27 @@ final class Ui {
         @Override
         protected void onDraw(Canvas canvas) {
             float u = getResources().getDisplayMetrics().density;
-            if (pen == null) pen = new AndroidGfx(canvas).inApp(getContext());
+            if (pen == null) pen = new AndroidGfx(canvas).ownFonts(getContext());
             AndroidGfx g = pen.on(canvas);
             float w = getWidth() / u, h = getHeight() / u;
             float t = getGlobalVisibleRect(seen) ? animT() : -1;   // a card you cannot see does not move
             try {
-                if (data != null) data.anim = t;
+                if (data == null) return;
+                data.anim = t;
                 if (insight != null) Cards.renderInsight(g, insight, w, h, u, isDark(getContext()), data);
-                else Cards.render(g, kind, w, h, u, isDark(getContext()), data);
+                else {
+                    // on the page every card keeps its sky, like the cards above it; see-through and black are for the home screen
+                    boolean through = data.transparentDark;
+                    float solid = data.bgAlpha;
+                    data.transparentDark = false;
+                    data.bgAlpha = 1;
+                    try {
+                        Cards.render(g, kind, w, h, u, false, data);
+                    } finally {
+                        data.transparentDark = through;
+                        data.bgAlpha = solid;
+                    }
+                }
             } catch (Throwable e) {
                 report("draw card " + kind, e);
                 return;

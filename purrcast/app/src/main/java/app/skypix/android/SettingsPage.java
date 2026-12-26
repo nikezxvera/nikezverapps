@@ -117,10 +117,10 @@ final class SettingsPage implements Page {
                 app.skypix.core.Glyphs.cats = v;
                 changed();
             }
-        }).flag("Show hero cat", "On your widgets and streak card", new Kit.Flag() {
+        }).flag("Show hero cat", "On your streak card", new Kit.Flag() {
             @Override boolean on() { return Store.heroOn(a); }
             @Override void set(boolean v) { Store.setHeroOn(a, v); changed(); }
-            @Override String sub() { return Trio.allInstalled(a) ? "On your widgets and streak card" : "Needs Zamoled and Maps and Cats on this phone too"; }
+            @Override String sub() { return Trio.allInstalled(a) ? "On your streak card" : "Needs Zamoled and Maps and Cats on this phone too"; }
         });
     }
 
@@ -278,7 +278,7 @@ final class SettingsPage implements Page {
                 @Override String button() { return Store.materialYou(a) ? "Wallpaper" : "Purrcast"; }
             });
         }
-        g.flag("Animate on unlock", "5 seconds of weather motion each time you open your phone", new Kit.Flag() {
+        g.flag("Animate on unlock", "The cats on your widgets move each time you open your phone", new Kit.Flag() {
             @Override boolean on() { return Store.animate(a); }
             @Override void set(boolean v) {
                 Store.setAnimate(a, v);
@@ -293,7 +293,7 @@ final class SettingsPage implements Page {
                 }
                 Jobs.syncAnimService(a.getApplicationContext());
                 Jobs.AnimService.play(a, "test");
-                ProgressShare.toast(a, "Playing on your home screen for 5 seconds");
+                ProgressShare.toast(a, "Playing on your home screen now");
                 scroll.postDelayed(new Runnable() { @Override public void run() { refresh(false); } }, 6000);
             }
             @Override String sub() {

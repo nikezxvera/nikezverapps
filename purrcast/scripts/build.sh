@@ -7,9 +7,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Bump both for every release; the in-app updater compares VERSION_CODE (it must always go up).
-VERSION_CODE=34
-VERSION_NAME=4.0.0
-RELEASE_NOTES="A brand new look. The weather card has a built-in clock, and the cat shoves every old minute off the shelf: tap him, or tap five times fast. Meet Captain Whiskers, whose cape grows with your streak. New fonts and a simpler, tidier layout."
+VERSION_CODE=35
+VERSION_NAME=4.1.0
+RELEASE_NOTES="All widgets are redrawn. The cat now sits on almost all of them, under the real sky. On the Clock he pushes the old minute off the shelf when you unlock your phone. Clocks move on unlock too. The Flip clock is gone, so a Flip clock on your home screen will disappear."
 UPDATE_BASE=https://raw.githubusercontent.com/nikezxvera/nikezverapps/main/purrcast/dist
 
 DEPS=build/deps

@@ -39,14 +39,31 @@ final class AwtGfx implements Gfx {
         return new Color(argb, true);
     }
 
+    private static final Font[] OWN = new Font[3];
+
+    /** The fonts the app ships, read from its resources. */
+    private static Font own(int font) {
+        int i = font == FONT_BLACK ? 0 : font == FONT_BOLD ? 1 : 2;
+        try {
+            if (OWN[i] == null) OWN[i] = Font.createFont(Font.TRUETYPE_FONT, new java.io.File("app/src/main/res/font/" + new String[]{"anybody", "recursive_bold", "recursive"}[i] + ".ttf"));
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+        return OWN[i];
+    }
+
     private Font font(int font, float size) {
+        if (family.equals("own")) return own(font).deriveFont(size);
         int style = (font == FONT_BOLD || font == FONT_BLACK) ? Font.BOLD : Font.PLAIN;
         return new Font(family, style, 1).deriveFont(style, size);
     }
 
     @Override public void fillRect(float l, float t, float r, float b, int argb) {
         g.setPaint(c(argb));
+        // like Android: bands of colour meet without a seam
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
         g.fill(new Rectangle2D.Float(l, t, r - l, b - t));
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
     }
 
     @Override public void fillRoundRect(float l, float t, float r, float b, float rad, int argb) {
@@ -96,7 +113,7 @@ final class AwtGfx implements Gfx {
             EMOJI.put(name, b);
         }
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-        g.drawImage(b, Math.round(x), Math.round(y), Math.round(size), Math.round(size), null);
+        picture(b, x, y, size, size);
     }
 
     @Override public boolean hasEmoji(String name) {
@@ -116,7 +133,7 @@ final class AwtGfx implements Gfx {
         float k = Math.min(w / b.getWidth(), h / b.getHeight());
         float dw = b.getWidth() * k, dh = b.getHeight() * k;
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-        g.drawImage(b, Math.round(x + (w - dw) / 2f), Math.round(y + (h - dh) / 2f), Math.round(dw), Math.round(dh), null);
+        picture(b, x + (w - dw) / 2f, y + (h - dh) / 2f, dw, dh);
     }
 
     @Override public void fillPolygon(float[] xs, float[] ys, int argb) {
@@ -161,11 +178,91 @@ final class AwtGfx implements Gfx {
 
     @Override public void clipRoundRect(float l, float t, float r, float b, float rad) {
         clips.push(g.getClip() == null ? new Rectangle2D.Float(-1e6f, -1e6f, 2e6f, 2e6f) : g.getClip());
-        g.clip(new RoundRectangle2D.Float(l, t, r - l, b - t, rad * 2, rad * 2));
+        RoundRectangle2D.Float box = new RoundRectangle2D.Float(l, t, r - l, b - t, rad * 2, rad * 2);
+        // the outline of the whole card is cut smoothly at the end; Java's own clip has jagged corners
+        if (clips.size() == 1) round = g.getTransform().createTransformedShape(box);
+        else g.clip(box);
     }
 
+    private Shape round;
+
     @Override public void restoreClip() {
-        if (!clips.isEmpty()) g.setClip(clips.pop());
+        if (clips.isEmpty()) return;
+        g.setClip(clips.pop());
+        if (!clips.isEmpty() || round == null) return;
+        BufferedImage mask = new BufferedImage(img.getWidth(), img.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        Graphics2D m = mask.createGraphics();
+        m.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        m.fill(round);
+        m.dispose();
+        Graphics2D q = img.createGraphics();
+        q.setComposite(java.awt.AlphaComposite.DstIn);
+        q.drawImage(mask, 0, 0, null);
+        q.dispose();
+        round = null;
+    }
+
+    /** Shrinks in halves first, so small pictures stay clean. */
+    private void picture(BufferedImage b, float x, float y, float w, float h) {
+        double real = w * Math.abs(g.getTransform().getScaleX());
+        while (b.getWidth() > real * 2 && b.getWidth() > 16) {
+            BufferedImage half = new BufferedImage(b.getWidth() / 2, b.getHeight() / 2, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D q = half.createGraphics();
+            q.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            q.drawImage(b, 0, 0, half.getWidth(), half.getHeight(), null);
+            q.dispose();
+            b = half;
+        }
+        java.awt.geom.AffineTransform at = java.awt.geom.AffineTransform.getTranslateInstance(x, y);
+        at.scale(w / b.getWidth(), h / b.getHeight());
+        g.drawImage(b, at, null);
+    }
+
+    private final Deque<Object[]> saved = new ArrayDeque<Object[]>();
+
+    @Override public void push(float dx, float dy, float sx, float sy, float degrees) {
+        saved.push(new Object[]{g.getTransform(), g.getClip()});
+        g.translate(dx, dy);
+        if (degrees != 0) g.rotate(Math.toRadians(degrees));
+        g.scale(sx, sy);
+    }
+
+    @Override public void pop() {
+        Object[] o = saved.pop();
+        g.setTransform((java.awt.geom.AffineTransform) o[0]);
+        g.setClip((Shape) o[1]);
+    }
+
+    int depth() { return saved.size() + clips.size(); }
+
+    @Override public void clipRect(float l, float t, float r, float b) { g.clip(new Rectangle2D.Float(l, t, r - l, b - t)); }
+
+    private static final java.util.HashMap<String, java.awt.geom.Path2D.Float> PATHS = new java.util.HashMap<String, java.awt.geom.Path2D.Float>();
+
+    static java.awt.geom.Path2D.Float path(String d) {
+        java.awt.geom.Path2D.Float p = PATHS.get(d);
+        if (p != null) return p;
+        final java.awt.geom.Path2D.Float q = new java.awt.geom.Path2D.Float(java.awt.geom.Path2D.WIND_NON_ZERO);
+        app.skypix.core.PathText.read(d, new app.skypix.core.PathText.Sink() {
+            @Override public void move(float x, float y) { q.moveTo(x, y); }
+            @Override public void line(float x, float y) { q.lineTo(x, y); }
+            @Override public void quad(float ax, float ay, float x, float y) { q.quadTo(ax, ay, x, y); }
+            @Override public void cubic(float ax, float ay, float bx, float by, float x, float y) { q.curveTo(ax, ay, bx, by, x, y); }
+            @Override public void close() { q.closePath(); }
+        });
+        PATHS.put(d, q);
+        return q;
+    }
+
+    @Override public void fillPath(String d, int argb) {
+        g.setPaint(c(argb));
+        g.fill(path(d));
+    }
+
+    @Override public void strokePath(String d, float width, int argb) {
+        g.setPaint(c(argb));
+        g.setStroke(new java.awt.BasicStroke(width, java.awt.BasicStroke.CAP_ROUND, java.awt.BasicStroke.JOIN_ROUND));
+        g.draw(path(d));
     }
 
     void dispose() {

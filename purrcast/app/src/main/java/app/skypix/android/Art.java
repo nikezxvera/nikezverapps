@@ -4,6 +4,8 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 
+import app.skypix.core.PathText;
+
 import java.util.HashMap;
 
 /** Flat shapes written as SVG path text, read once and kept, plus the Noto cat head that the weather cat and Captain Whiskers share. */
@@ -69,128 +71,22 @@ final class Art {
     static Path path(String d) {
         synchronized (PATHS) {
             Path p = PATHS.get(d);
-            if (p == null) PATHS.put(d, p = new Reader(d).read());
+            if (p == null) {
+                Pen pen = new Pen();
+                PathText.read(d, pen);
+                PATHS.put(d, p = pen.p);
+            }
             return p;
         }
     }
 
-    /** M L H V C S Q T A Z in both cases, which is all the drawings use. */
-    private static final class Reader {
-        private final String s;
-        private int i;
-
-        Reader(String s) { this.s = s; }
-
-        private void gap() { while (i < s.length() && (s.charAt(i) == ' ' || s.charAt(i) == ',')) i++; }
-
-        private boolean number() {
-            gap();
-            if (i >= s.length()) return false;
-            char ch = s.charAt(i);
-            return ch == '-' || ch == '.' || (ch >= '0' && ch <= '9');
-        }
-
-        private float num() {
-            gap();
-            int from = i;
-            boolean dot = false;
-            if (s.charAt(i) == '-') i++;
-            for (; i < s.length(); i++) {
-                char ch = s.charAt(i);
-                if (ch == '.' && !dot) dot = true;
-                else if (ch < '0' || ch > '9') break;
-            }
-            return Float.parseFloat(s.substring(from, i));
-        }
-
-        /** An arc flag is a single 0 or 1 and may touch the next number. */
-        private boolean flag() {
-            gap();
-            return s.charAt(i++) == '1';
-        }
-
-        Path read() {
-            Path p = new Path();
-            float x = 0, y = 0, sx = 0, sy = 0, cx = 0, cy = 0;
-            char cmd = 'M', last = ' ';
-            while (true) {
-                gap();
-                if (i >= s.length()) return p;
-                if (!number()) cmd = s.charAt(i++);
-                boolean rel = Character.isLowerCase(cmd);
-                float ox = rel ? x : 0, oy = rel ? y : 0;
-                char up = Character.toUpperCase(cmd);
-                switch (up) {
-                    case 'M':
-                        x = ox + num();
-                        y = oy + num();
-                        p.moveTo(x, y);
-                        sx = x;
-                        sy = y;
-                        cmd = rel ? 'l' : 'L';
-                        break;
-                    case 'L':
-                        x = ox + num();
-                        y = oy + num();
-                        p.lineTo(x, y);
-                        break;
-                    case 'H':
-                        x = ox + num();
-                        p.lineTo(x, y);
-                        break;
-                    case 'V':
-                        y = oy + num();
-                        p.lineTo(x, y);
-                        break;
-                    case 'C': case 'S': {
-                        float ax = x, ay = y;
-                        if (up == 'C') { ax = ox + num(); ay = oy + num(); }
-                        else if (last == 'C' || last == 'S') { ax = 2 * x - cx; ay = 2 * y - cy; }
-                        cx = ox + num();
-                        cy = oy + num();
-                        x = ox + num();
-                        y = oy + num();
-                        p.cubicTo(ax, ay, cx, cy, x, y);
-                        break;
-                    }
-                    case 'Q': case 'T':
-                        if (up == 'Q') { cx = ox + num(); cy = oy + num(); }
-                        else { boolean q = last == 'Q' || last == 'T'; cx = q ? 2 * x - cx : x; cy = q ? 2 * y - cy : y; }
-                        x = ox + num();
-                        y = oy + num();
-                        p.quadTo(cx, cy, x, y);
-                        break;
-                    case 'A': {
-                        float rx = num(), ry = num();
-                        num();
-                        boolean large = flag(), sweep = flag();
-                        float tx = ox + num(), ty = oy + num();
-                        arc(p, x, y, rx, ry, large, sweep, tx, ty);
-                        x = tx;
-                        y = ty;
-                        break;
-                    }
-                    case 'Z':
-                        p.close();
-                        x = sx;
-                        y = sy;
-                        break;
-                    default:
-                        throw new IllegalArgumentException("path " + cmd + " in " + s);
-                }
-                last = up;
-            }
-        }
-
-        private static void arc(Path p, float x1, float y1, float rx, float ry, boolean large, boolean sweep, float x2, float y2) {
-            double dx = (x1 - x2) / 2, dy = (y1 - y2) / 2, l = dx * dx / (rx * rx) + dy * dy / (ry * ry);
-            if (l > 1) { rx *= Math.sqrt(l); ry *= Math.sqrt(l); }
-            double a = rx * rx * dy * dy + ry * ry * dx * dx, q = Math.sqrt(Math.max(0, (rx * rx * (double) (ry * ry) - a) / a)) * (large == sweep ? -1 : 1);
-            double ux = q * rx * dy / ry, uy = -q * ry * dx / rx, cx = ux + (x1 + x2) / 2, cy = uy + (y1 + y2) / 2;
-            double t1 = Math.toDegrees(Math.atan2((dy - uy) / ry, (dx - ux) / rx)), t2 = Math.toDegrees(Math.atan2((-dy - uy) / ry, (-dx - ux) / rx)), d = t2 - t1;
-            if (sweep && d < 0) d += 360;
-            if (!sweep && d > 0) d -= 360;
-            p.arcTo((float) cx - rx, (float) cy - ry, (float) cx + rx, (float) cy + ry, (float) t1, (float) d, false);
-        }
+    /** The pen the shared path reader draws with. */
+    private static final class Pen implements PathText.Sink {
+        final Path p = new Path();
+        @Override public void move(float x, float y) { p.moveTo(x, y); }
+        @Override public void line(float x, float y) { p.lineTo(x, y); }
+        @Override public void quad(float ax, float ay, float x, float y) { p.quadTo(ax, ay, x, y); }
+        @Override public void cubic(float ax, float ay, float bx, float by, float x, float y) { p.cubicTo(ax, ay, bx, by, x, y); }
+        @Override public void close() { p.close(); }
     }
 }

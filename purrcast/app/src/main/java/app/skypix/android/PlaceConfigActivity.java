@@ -158,7 +158,7 @@ public final class PlaceConfigActivity extends Activity {
             Places.applyBg(d, bg);
             float u = getResources().getDisplayMetrics().density;
             int pw = Math.max(1, Math.round(wh[0] * u)), ph = Math.max(1, Math.round(wh[1] * u));
-            Bitmap w = WidgetUpdater.draw(kind, wh[0], wh[1], u, pw, ph, Ui.isDark(this), d);
+            Bitmap w = WidgetUpdater.draw(this, kind, wh[0], wh[1], u, pw, ph, Ui.isDark(this), d);
             int margin = Math.round(26 * u);
             Bitmap out = Bitmap.createBitmap(pw + 2 * margin, ph + 2 * margin, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(out);

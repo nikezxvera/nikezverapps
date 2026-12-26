@@ -43,7 +43,7 @@ Locked cats show as silhouettes with a hint ("Somewhere it's snowing..."), a pro
 
 ## Clock widgets (decided by the owner)
 Included as widgets: Clock (big thin time + weather), Day clock (cat walking along the day), Sky clock (live sky, sun/moon, stars),
-Cat schedule (time + what the cat is doing), Flip clock (redesigned: glossy tiles, bevelled hinge with pins, colon dots, cat peeking over the minutes).
+Cat schedule (time + what the cat is doing), Clock (the cat pushes the old minute off the shelf). The Flip clock was removed completely in 4.1.0 on the owner's word: do not bring it back (kind 17 stays unused).
 They tick every minute through ACTION_TIME_TICK in the foreground service (no exact-alarm permission needed); the service now also runs when any clock widget exists.
 Rejected / archived designs (code still in git history, commits 4ada700 .. 61fee6e): analogue cat clock, rings, word, dot-matrix, pill, neon, poster, LCD, world clock.
 
@@ -99,8 +99,18 @@ Contract: `docs/FESTIVE.md`, vectors `docs/festive-vectors.json`, art list `docs
 ## Released: the redesign (4.0.0, code 34)
 - **Sky card** (`android/SkyCard.java` for the words, `android/SkyStage.java` for the picture): three flat bands of sky, one drawing per weather, and a clock on a shelf. The weather cat pushes the old minute off the edge: 1.9 s before each minute, on a tap, and once after opening; five quick taps clear the whole clock. Rules in `core/SkyScene.java` (which sky, colours at 7:1, words that never claim more than the forecast says) and `core/Shove.java` (the timeline). About 30 frames a second while waiting, full rate while pushing, nothing when off screen; with "Remove animations" it is a still picture that follows the minute. A saved place in another time zone shows the time there.
 - **Captain Whiskers** (`android/Captain.java`): the hero cat with a checked cape, one check per streak day up to 50, and a pose per weather. Eight cloths, same numbers as the old looks (5 season, 6 Doomsday Week, 7 Christmas). Unlock rules unchanged. The widgets use pictures of him, `res/drawable-nodpi/cat_hero_<mood>_<look>.png`, made with `scripts/render.sh <dir> heroes`. Zamoled and Maps and Cats still have the old hero pictures.
-- **Fonts**: Anybody (headings, numbers) and Recursive (the rest) in `res/font`, set in `Kit`; type sizes are smaller everywhere. Home-screen widgets keep the phone's fonts.
+- **Fonts**: Anybody (headings, numbers) and Recursive (the rest) in `res/font`, set in `Kit`; type sizes are smaller everywhere. Home-screen widgets use them too since 4.1.0.
 - **Checks**: `scripts/test.sh` (`SkySceneTest`), `scripts/render.sh <dir>` draws the real screens to PNG on a computer: every sky, the whole push, five taps, 288 to 600dp, 200% text, light theme, no animations, no cats. Not on a real phone yet: smoothness, battery, TalkBack.
+
+## Built, waiting for "release ota": the widget redesign (4.1.0, code 35)
+
+The owner approved the mock of 4 clocks and 17 weather widgets.
+
+- **Drawing**: `core/SkyArt` (sky bands, weather, shelf, cat, words), `core/WeatherCards`, `core/ClockCards`. `Cards.render` only picks one. Layouts are in the mock's units (338 x 158 wide, 158 x 158 small) and scaled, so one layout serves every cell size. Outlines are SVG path text read by `core/PathText`, the same on Android and in the previews.
+- **Settings kept**: dark (black sky), see-through (no sky, words with a halo), frosted, Material You (darkened to 7:1), units, 24 h, cats off, festive (Santa hat in Christmas Week; snow on the digits and lights in snowy weeks).
+- **Unlock animation**: 46 pictures, 0.1 s apart; anything that keeps moving repeats within 16 pictures, equal pictures are sent once, so they can be sharp. The minute tick waits while it plays. Clocks play too, also before the first forecast.
+- **Checks**: `WidgetsTest` (no word leaves a widget or lands on another, all sizes and settings, missing numbers, the animation ends still); `scripts/render.sh <dir> widgets` draws them with Android's own graphics and runs the unlock animation. `WidgetBoard` makes a sheet of any widget, size, sky and look.
+- **Changed content**: wide Now shows feels-like instead of humidity; Details has no dew point, air temperature or wind direction; Location has no signal bars. The masked super cat is no longer on widgets, only in the app.
 
 ## Other ideas not built yet
 - Pollen / allergy levels.

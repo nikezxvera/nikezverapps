@@ -1,7 +1,7 @@
 {
-  "versionCode": 34,
-  "versionName": "4.0.0",
+  "versionCode": 35,
+  "versionName": "4.1.0",
   "apkUrl": "https://raw.githubusercontent.com/nikezxvera/nikezverapps/main/purrcast/dist/skypix.apk",
-  "sha256": "0863b88b4fef4ec6408fa9473b223172a641762d728e72623636f587c52b29da",
-  "notes": "A brand new look. The weather card has a built-in clock, and the cat shoves every old minute off the shelf: tap him, or tap five times fast. Meet Captain Whiskers, whose cape grows with your streak. New fonts and a simpler, tidier layout."
+  "sha256": "412be15f3a32d8597a7465d8a3f9f62e5b93dbaaa93971fb721e8a7e1e95075c",
+  "notes": "All widgets are redrawn. The cat now sits on almost all of them, under the real sky. On the Clock he pushes the old minute off the shelf when you unlock your phone. Clocks move on unlock too. The Flip clock is gone, so a Flip clock on your home screen will disappear."
 }

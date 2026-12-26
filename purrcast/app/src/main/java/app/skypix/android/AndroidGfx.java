@@ -57,10 +57,10 @@ final class AndroidGfx implements Gfx {
     private final Rect dst = new Rect();
     private final Path path = new Path();
     private int clipDepth;
-    /** Set for cards inside the app, which use its own fonts; widgets keep the phone's. */
+    /** The app's own fonts, for cards and widgets; the phone's are used only where nothing set them. */
     private Typeface[] own;
 
-    AndroidGfx inApp(android.content.Context c) {
+    AndroidGfx ownFonts(android.content.Context c) {
         Typeface t = Kit.face(c, false), b = Kit.face(c, true);
         own = new Typeface[]{t, t, t, b, Kit.display(c)};
         return this;
@@ -112,7 +112,7 @@ final class AndroidGfx implements Gfx {
         p.setShader(null);
         p.setStyle(Paint.Style.FILL);
         p.setColor(argb);
-        p.setAntiAlias(false);
+        p.setAntiAlias(false);   // bands of sky must meet without a seam
         c.drawRect(l, t, r, b, p);
         p.setAntiAlias(true);
     }
@@ -258,5 +258,34 @@ final class AndroidGfx implements Gfx {
             clipDepth--;
             c.restore();
         }
+    }
+
+    @Override public void push(float dx, float dy, float sx, float sy, float degrees) {
+        c.save();
+        c.translate(dx, dy);
+        if (degrees != 0) c.rotate(degrees);
+        if (sx != 1 || sy != 1) c.scale(sx, sy);
+    }
+
+    @Override public void pop() { c.restore(); }
+
+    @Override public void clipRect(float l, float t, float r, float b) { c.clipRect(l, t, r, b); }
+
+    @Override public void fillPath(String d, int argb) {
+        p.setShader(null);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(argb);
+        c.drawPath(Art.path(d), p);
+    }
+
+    @Override public void strokePath(String d, float width, int argb) {
+        p.setShader(null);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(width);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeJoin(Paint.Join.ROUND);
+        p.setColor(argb);
+        c.drawPath(Art.path(d), p);
+        p.setStyle(Paint.Style.FILL);
     }
 }

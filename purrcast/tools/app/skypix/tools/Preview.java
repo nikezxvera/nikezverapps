@@ -15,7 +15,7 @@ import javax.imageio.ImageIO;
 
 /** Dev tool: renders every widget through the real renderer so the art can be inspected without a device. */
 public final class Preview {
-    static final String FONT = System.getProperty("skypix.font", "Inter");
+    static final String FONT = System.getProperty("skypix.font", "own");
 
     static final int[][] TYPICAL = {
         {160, 118}, {340, 118}, {340, 118}, {340, 190}, {340, 118}, {160, 118}, {340, 118}, {340, 58}
@@ -298,8 +298,8 @@ public final class Preview {
         } else if (mode.equals("sizes")) {
             int[][] kinds = {{Cards.NOW}, {Cards.HOURLY}, {Cards.FORECAST}, {Cards.DETAILS}, {Cards.LOCATION}, {Cards.SUN}, {Cards.HEADSUP}, {Cards.ICON},
                     {Cards.LINE_HOURLY}, {Cards.LINE_DAILY}, {Cards.BIG}, {Cards.CLASSIC}, {Cards.RAIN_SOON}, {Cards.CLOCK_BIG}, {Cards.CLOCK_DAY},
-                    {Cards.CLOCK_SKY}, {Cards.CLOCK_FLIP}, {Cards.CLOCK_SCHEDULE}};
-            String[] names = {"NOW", "HOURLY", "FORECAST", "DETAILS", "LOCATION", "SUN", "HEADSUP", "ICON", "LINE_HOURLY", "LINE_DAILY", "BIG", "CLASSIC", "RAIN_SOON", "CLOCK_BIG", "CLOCK_DAY", "CLOCK_SKY", "CLOCK_FLIP", "CLOCK_SCHEDULE"};
+                    {Cards.CLOCK_SKY}, {Cards.CLOCK_SCHEDULE}, {Cards.MOON}, {Cards.UV_SAFE}, {Cards.OUTFIT}, {Cards.RECAP}};
+            String[] names = {"NOW", "HOURLY", "FORECAST", "DETAILS", "LOCATION", "SUN", "HEADSUP", "ICON", "LINE_HOURLY", "LINE_DAILY", "BIG", "CLASSIC", "RAIN_SOON", "CLOCK_BIG", "CLOCK_DAY", "CLOCK_SKY", "CLOCK_SCHEDULE", "MOON", "UV_SAFE", "OUTFIT", "RECAP"};
             int[][] cells = {{1, 1}, {2, 1}, {3, 1}, {2, 2}, {3, 2}, {4, 2}, {2, 3}, {4, 3}, {2, 4}, {4, 4}};
             float u = 1.2f;
             String[] pick = System.getProperty("kinds", "").split(",");
@@ -333,44 +333,6 @@ public final class Preview {
                 g.dispose();
                 dir.mkdirs();
                 ImageIO.write(img, "png", new File(dir, "sizes-" + names[k] + ".png"));
-            }
-        } else if (mode.equals("allclocks")) {
-            Object[][] items = {
-                    {Cards.CLOCK_BIG, 250, 110, "1  Big Clock 4x2"}, {Cards.CLOCK_BIG, 110, 110, "1  Big Clock 2x2"},
-                    {Cards.CLOCK_FLIP, 250, 110, "2  Flip Clock 4x2 (redesigned)"}, {Cards.CLOCK_FLIP, 110, 110, "2  Flip Clock 2x2"},
-                    {Cards.CLOCK_SKY, 250, 110, "3  Sky Clock 4x2"}, {Cards.CLOCK_SKY, 110, 110, "3  Sky Clock 2x2"},
-                    {Cards.CLOCK_SCHEDULE, 250, 110, "4  Cat Schedule 4x2"}, {Cards.CLOCK_DAY, 250, 110, "5  Day Clock 4x2"}};
-            float u = 1.9f;
-            int rowW = 3 * 264 + 14;
-            for (int side = 0; side < 2; side++) {
-                boolean dark = side == 1;
-                // lay out in rows of at most rowW
-                java.util.List<int[]> pos = new java.util.ArrayList<int[]>();
-                int x = 14, y = 14, rowH = 0;
-                for (int i = 0; i < items.length; i++) {
-                    int iw = (Integer) items[i][1], ih = (Integer) items[i][2];
-                    if (x + iw > rowW) { x = 14; y += rowH + 36; rowH = 0; }
-                    pos.add(new int[]{x, y});
-                    x += iw + 14;
-                    rowH = Math.max(rowH, ih);
-                }
-                int H = y + rowH + 36;
-                BufferedImage img = new BufferedImage(Math.round(rowW * u), Math.round(H * u), BufferedImage.TYPE_INT_ARGB);
-                Graphics2D g = img.createGraphics();
-                g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-                g.drawImage(backdrop(img.getWidth(), img.getHeight(), dark, dark), 0, 0, null);
-                for (int i = 0; i < items.length; i++) {
-                    Cards.Data d = Samples.data(dark ? "night" : "clear", false, false);
-                    d.nowSec = Fmt.parseLocal(dark ? "2026-11-16T21:40" : "2026-11-16T10:10", 8 * 3600);
-                    int iw = (Integer) items[i][1], ih = (Integer) items[i][2];
-                    g.drawImage(render((Integer) items[i][0], iw, ih, u, dark, d), Math.round(pos.get(i)[0] * u), Math.round(pos.get(i)[1] * u), null);
-                    g.setColor(dark ? new Color(255, 255, 255, 230) : new Color(20, 20, 30, 230));
-                    g.setFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, Math.round(13 * u)));
-                    g.drawString((String) items[i][3], Math.round(pos.get(i)[0] * u), Math.round((pos.get(i)[1] + ih + 16) * u));
-                }
-                g.dispose();
-                dir.mkdirs();
-                ImageIO.write(img, "png", new File(dir, dark ? "all-dark.png" : "all-light.png"));
             }
         } else if (mode.equals("you")) {
             int[] kinds = {Cards.NOW, Cards.CLASSIC, Cards.BIG, Cards.HEADSUP, Cards.HOURLY};
@@ -484,9 +446,14 @@ public final class Preview {
         } else if (mode.equals("previews")) {
             Cards.Data d = Samples.data("clear", false, false);
             d.recap = sampleRecap();
+            d.nowSec = Fmt.parseLocal("2026-11-15T09:41", d.weather.utcOffset);
+            d.tzOffset = d.weather.utcOffset;
             dir.mkdirs();
             for (int v = 0; v < app.skypix.core.Variants.COUNT; v++) {
-                BufferedImage img = render(app.skypix.core.Variants.KIND[v], app.skypix.core.Variants.widthDp(v), app.skypix.core.Variants.heightDp(v), 2f, false, d);
+                // the size a phone gives that many cells, not the smallest allowed
+                int[] ws = {76, 158, 248, 338}, hs = {app.skypix.core.Variants.widthDp(v) < 70 ? 86 : 64, 158, 246, 334};
+                int kind = app.skypix.core.Variants.KIND[v], w = ws[(app.skypix.core.Variants.widthDp(v) + 30) / 70 - 1], h = hs[(app.skypix.core.Variants.heightDp(v) + 30) / 70 - 1];
+                BufferedImage img = render(kind, w, h, 1.5f, false, d);
                 ImageIO.write(img, "png", new File(dir, "preview_" + app.skypix.core.Variants.KEY[v] + ".png"));
             }
         }

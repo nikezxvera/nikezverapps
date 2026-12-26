@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Draws the app's real screens to PNG on this computer (Robolectric with Android's own graphics, no phone or emulator).
-# Usage: scripts/render.sh <outdir> [part]     part: card, moves, today, captain, pages, launch (default: all of them),
+# Usage: scripts/render.sh <outdir> [part]     part: card, moves, today, captain, pages, launch, widgets (default: all of them),
 #   or heroes: the widgets' hero cats, 512px, to be reduced to 256 colours before they go into res/drawable-nodpi
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -23,6 +23,6 @@ draw() {
     org.junit.runner.JUnitCore app.skypix.android.RenderTest > "$OUT/$1.log" 2>&1 && echo "ok   $1" || { echo "FAIL $1"; grep -A6 "^1) " "$OUT/$1.log"; return 1; }
 }
 bad=0; jobs=()
-for p in ${2:-card moves today captain pages launch}; do draw "$p" & jobs+=($!); done
+for p in ${2:-card moves today captain pages launch widgets}; do draw "$p" & jobs+=($!); done
 for j in "${jobs[@]}"; do wait "$j" || bad=1; done
 exit $bad

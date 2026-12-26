@@ -245,7 +245,7 @@ public final class Jobs {
 
 
     /**
-     * Listens for the phone being unlocked and plays a 5 second weather animation on the widgets.
+     * Listens for the phone being unlocked and plays a short animation on the widgets.
      * Android only delivers the unlock broadcast to a running process, hence the (silent, minimised)
      * foreground service. It does nothing else and can be switched off in settings.
      */
@@ -256,7 +256,7 @@ public final class Jobs {
 
         static volatile String lastTrigger = "";
 
-        /** Plays the 5 second animation on every widget. A newer call cancels an older one. */
+        /** Plays the animation once on every widget. A newer call cancels an older one. */
         static void play(final Context ctx, final String trigger) {
             final Context app = ctx.getApplicationContext();
             final int gen = ++generation;
@@ -270,7 +270,7 @@ public final class Jobs {
                             return;
                         }
                         Cards.Data d = Store.data(app);
-                        if (!d.ready()) {
+                        if (!d.ready() && WidgetUpdater.clockCount(app) == 0) {   // clocks play without weather
                             lastTrigger = trigger + " (skipped: no weather yet)";
                             return;
                         }
@@ -279,11 +279,16 @@ public final class Jobs {
                         if (gen != generation) return;
                         lastPlayMs = System.currentTimeMillis();
                         lastTrigger = trigger;
-                        WidgetUpdater.animateAll(app, d, Ui.isDark(app));
-                        Thread.sleep(WidgetUpdater.ANIM_FRAMES * (long) WidgetUpdater.ANIM_INTERVAL_MS + 200);
-                        if (gen == generation) WidgetUpdater.updateAll(app);
+                        long ms = WidgetUpdater.animateAll(app, Ui.isDark(app));
+                        if (ms > 0) Thread.sleep(ms + 200);
                     } catch (Throwable e) {
                         Ui.report("animation", e);
+                    } finally {
+                        // whatever happened, the still widgets come back with the right minute (a newer play does it for an older one)
+                        if (gen == generation && WidgetUpdater.playing) {
+                            WidgetUpdater.playing = false;
+                            WidgetUpdater.updateAll(app);
+                        }
                     }
                 }
             }, "skypix-anim").start();

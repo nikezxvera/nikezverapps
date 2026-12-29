@@ -58,7 +58,7 @@ private fun Path.pine(x: Float, baseY: Float, height: Float, width: Float) {
 }
 
 /** A row of pines along a skyline, [color] filled down to the bottom of the screen. */
-private fun Scene.treeLine(baseY: Float, minH: Float, maxH: Float, gap: Float, color: Int) {
+private fun Scene.treeLine(baseY: Float, minH: Float, maxH: Float, gap: Float, color: Int, rim: Int = 0, rimAlpha: Int = 0) {
     val p = Path()
     var x = -30f
     while (x < w + 30f) {
@@ -66,8 +66,11 @@ private fun Scene.treeLine(baseY: Float, minH: Float, maxH: Float, gap: Float, c
         p.pine(x, baseY + f(-10f, 14f), hgt, hgt * f(0.34f, 0.46f))
         x += gap * f(0.6f, 1.4f)
     }
+    p.addRect(-40f, baseY, w + 40f, h + 40f, Path.Direction.CW)
+    p.op(Path(), Path.Op.UNION)
+    // A thin rim of sky light along the silhouette, so a black forest still reads as trees against black.
+    if (rimAlpha > 0) canvas.drawPath(p, stroke(rim, 2.4f, rimAlpha))
     canvas.drawPath(p, fill(color))
-    canvas.drawRect(0f, baseY, w, h, fill(color))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -172,11 +175,11 @@ object MoonlitPeaks : Style("moonlit_peaks", "Moonlit Peaks", Category.NATURE) {
             land.lineTo(s.w + 60f, s.h + 20f)
             land.close()
             // Each range is lit at its crest and falls to black below it, so the next range reads in front of it.
-            val crest = darken(mix(tint, s.color(1), 0.5f), 0.8f + 0.17f * t)
+            val crest = darken(mix(tint, s.color(1), 0.5f), 0.5f + 0.4f * t)
             s.canvas.drawPath(land, s.vGradient(base - amp, base + 110f + 120f * (1f - t), crest, Color.BLACK))
-            s.canvas.drawPath(line, s.stroke(withAlpha(lighten(tint, 0.25f), (90 * (1f - t)).toInt()), 1.4f))
+            s.canvas.drawPath(line, s.stroke(withAlpha(lighten(tint, 0.25f), (110 + 120 * (1f - t)).toInt()), 2.2f))
         }
-        s.treeLine(s.h * 0.94f, s.h * 0.08f, s.h * 0.17f, 74f / s.density.coerceAtLeast(0.5f), Color.BLACK)
+        s.treeLine(s.h * 0.94f, s.h * 0.08f, s.h * 0.17f, 74f / s.density.coerceAtLeast(0.5f), Color.BLACK, lighten(tint, 0.2f), 170)
     }
 }
 
@@ -196,7 +199,7 @@ object StarryPines : Style("starry_pines", "Starry Pines", Category.NATURE) {
         var bx = -s.w * 0.6f
         while (bx < s.w * 1.6f) {
             val wob = s.noise.fbm(bx * 0.004f, 3f) * 60f
-            s.softGlow(bx, cy + wob, s.f(150f, 230f), mix(c, Color.WHITE, 0.55f), 40)
+            s.softGlow(bx, cy + wob, s.f(150f, 230f), mix(c, Color.WHITE, 0.45f), 62)
             bx += 70f
         }
         repeat(s.count(1600)) {
@@ -214,9 +217,10 @@ object StarryPines : Style("starry_pines", "Starry Pines", Category.NATURE) {
         s.canvas.drawLine(sx, sy, sx + 90f, sy + 35f, s.stroke(Color.WHITE, 1.4f))
 
         // Three bands of trees, the far ones lit faintly by the sky.
-        s.treeLine(s.h * 0.66f, s.h * 0.1f, s.h * 0.2f, 46f / s.density.coerceAtLeast(0.5f), mix(darken(c, 0.9f), Color.BLACK, 0.2f))
-        s.treeLine(s.h * 0.76f, s.h * 0.12f, s.h * 0.26f, 56f / s.density.coerceAtLeast(0.5f), darken(c, 0.955f))
-        s.treeLine(s.h * 0.9f, s.h * 0.14f, s.h * 0.3f, 70f / s.density.coerceAtLeast(0.5f), Color.BLACK)
+        val rim = lighten(c, 0.35f)
+        s.treeLine(s.h * 0.66f, s.h * 0.1f, s.h * 0.2f, 46f / s.density.coerceAtLeast(0.5f), darken(c, 0.94f), rim, 45)
+        s.treeLine(s.h * 0.76f, s.h * 0.12f, s.h * 0.26f, 56f / s.density.coerceAtLeast(0.5f), darken(c, 0.975f), rim, 60)
+        s.treeLine(s.h * 0.9f, s.h * 0.14f, s.h * 0.3f, 70f / s.density.coerceAtLeast(0.5f), Color.BLACK, rim, 210)
         repeat(s.count(26)) {
             s.glowDot(s.f(0f, s.w), s.f(s.h * 0.6f, s.h * 0.95f), s.f(1.2f, 2.4f), Color.rgb(255, 238, 150), 8f)
         }

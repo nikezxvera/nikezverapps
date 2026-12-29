@@ -87,7 +87,7 @@ object Campfire : Style("fire_camp", "Campfire", Category.NATURE) {
         // Coals.
         repeat(s.count(18)) { s.glowDot(x + s.f(-90f, 90f), by + s.f(6f, 40f), s.f(2f, 6f), mix(t[0], t[2], s.f()), 12f, s.i(150, 255)) }
         // Flames.
-        val hgt = s.h * 0.17f
+        val hgt = s.h * 0.23f
         s.softGlow(x, by - hgt * 0.4f, hgt * 1.3f, t[0], 80)
         val n = s.count(6)
         for (k in 0 until n) {

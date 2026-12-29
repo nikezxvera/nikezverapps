@@ -87,7 +87,7 @@ object DataRain : Style("data_rain", "Data Rain", Category.GLITCH) {
         val sz = size / (0.75f + 0.25f * density.coerceIn(0.4f, 1.8f))
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = sz
-            typeface = Typeface.MONOSPACE
+            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
         }
         val chance = (activity * Math.pow(density.toDouble(), 0.85).toFloat()).coerceIn(0.05f, 0.98f)

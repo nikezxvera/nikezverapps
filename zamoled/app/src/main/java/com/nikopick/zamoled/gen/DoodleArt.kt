@@ -190,3 +190,89 @@ object NeonDoodle : Style("doodle_neon", "Neon", Category.DOODLE) {
         }
     }
 }
+
+/**
+ * Evenly packed spots, all the same size: the placement chat-app backgrounds use. Each spot keeps at least [r] * 2 from
+ * every other, darts are thrown until the page is full, and the rotation is free.
+ */
+internal fun Scene.evenSpots(r: Float): List<Spot> {
+    val cell = r * 2f / 1.4142f
+    val cols = (w / cell).toInt() + 4
+    val rows = (h / cell).toInt() + 4
+    val grid = arrayOfNulls<Spot>(cols * rows)
+    val out = ArrayList<Spot>()
+    val active = ArrayList<Spot>()
+    fun fits(x: Float, y: Float): Boolean {
+        val gx = (x / cell).toInt() + 1
+        val gy = (y / cell).toInt() + 1
+        for (dy in -2..2) for (dx in -2..2) {
+            val i = (gy + dy) * cols + gx + dx
+            if (i < 0 || i >= grid.size) continue
+            val p = grid[i] ?: continue
+            val ex = p.x - x; val ey = p.y - y
+            if (ex * ex + ey * ey < 4f * r * r) return false
+        }
+        return true
+    }
+    fun add(x: Float, y: Float) {
+        val sp = Spot(x, y, 1f, f(-180f, 180f), (x / w + y / h) / 2f, Spot.MID)
+        grid[((y / cell).toInt() + 1) * cols + (x / cell).toInt() + 1] = sp
+        out.add(sp); active.add(sp)
+    }
+    // Bridson's method: grow outward from a seed point, so the whole page fills with no clumps and no holes.
+    add(f(0f, w), f(0f, h))
+    while (active.isNotEmpty() && out.size < 3000) {
+        val k = i(0, active.size)
+        val p = active[k]
+        var placed = false
+        repeat(24) {
+            if (placed) return@repeat
+            val a = f(0f, TAU)
+            val d = r * 2f * f(1f, 1.35f)
+            val x = p.x + kotlin.math.cos(a) * d
+            val y = p.y + kotlin.math.sin(a) * d
+            if (x < -r || x > w + r || y < -r || y > h + r) return@repeat
+            if (fits(x, y)) { add(x, y); placed = true }
+        }
+        if (!placed) active.removeAt(k)
+    }
+    return out
+}
+
+/**
+ * The chat-background look: line doodles in one even weight, packed close, and a soft gradient of the palette's colours
+ * showing through the lines only, so the screen around them stays pure black. [icons] picks what is drawn.
+ */
+internal fun Scene.chatPattern(icons: List<(Pen) -> Unit>, line: Float, fillMarks: Boolean) {
+    val r = 44f / sqrt(density.coerceAtLeast(0.4f))
+    val spots = evenSpots(r)
+    val layer = canvas.saveLayer(-10f, -10f, w + 10f, h + 10f, null)
+    var order = icons.shuffled(rnd)
+    var n = 0
+    for (p in spots) {
+        // About one spot in six is a tiny mark instead of a doodle, as in the real patterns.
+        if (fillMarks && chance(0.16f)) { filler(p.x, p.y, Color.WHITE, line, 255, 1.4f); continue }
+        if (n == order.size) { order = icons.shuffled(rnd); n = 0 }
+        val icon = order[n++]
+        val size = r * 0.86f
+        unit(p.x, p.y, size, p.rot * 0.35f) { icon(Pen(this, Color.WHITE, line / size, null)) }
+    }
+    // The gradient: a tiny grid of palette colours, smoothly stretched over the page, kept only where the lines are.
+    val gw = 3
+    val gh = 4
+    val px = IntArray(gw * gh) { lighten(palette.colors[(it + i(0, palette.colors.size)) % palette.colors.size], 0.12f) }
+    val bmp = android.graphics.Bitmap.createBitmap(px, gw, gh, android.graphics.Bitmap.Config.ARGB_8888)
+    val paint = Paint(Paint.FILTER_BITMAP_FLAG).apply { xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN) }
+    canvas.drawBitmap(bmp, null, android.graphics.RectF(-w / (2f * (gw - 1)), -h / (2f * (gh - 1)), w + w / (2f * (gw - 1)), h + h / (2f * (gh - 1))), paint)
+    canvas.restoreToCount(layer)
+}
+
+/** Chat Pattern: the doodle backgrounds of chat apps. Even line doodles packed edge to edge, lit by a soft colour gradient. */
+object ChatPattern : Style("doodle_chat", "Chat Pattern", Category.DOODLE) {
+    override val autoPalettes = listOf("hue", "aurora", "sakura", "sunset", "candy", "ocean", "violet", "cyber")
+    override val bloom: Float get() = 0f
+    // It has its own even packing, so the Arrangement row has nothing to offer.
+    override val arrangements: List<DoodleLayout>? get() = null
+
+    override fun draw(s: Scene) = s.chatPattern(Doodles.icons, 3f, true)
+}

@@ -637,7 +637,7 @@ object Renderer {
 object Styles {
     /** Styles shown in the app, grouped by world. */
     private val base: List<Style> = listOf(
-        StickerBomb, Kawaii, LineDoodle, NeonDoodle, Gouache, Chalk, SpaceDoodles, Gatti,
+        ChatPattern, StickerBomb, Kawaii, LineDoodle, NeonDoodle, Gouache, Chalk, SpaceDoodles, Gatti,
         LoneTree, KoiPond, MoonFisher, LineConstellation, OneLine, Contours, Orbits, Glance,
         Rooftops, Skyline, NightHighway,
         DataRain,
@@ -685,7 +685,7 @@ object Styles {
      */
     private val subcategories: Map<String, String> = mapOf(
         // Doodle
-        "sticker_bomb" to "Sticker", "doodle_kawaii" to "Sticker", "doodle_lines" to "Lines", "doodle_neon" to "Lines",
+        "sticker_bomb" to "Sticker", "doodle_kawaii" to "Sticker", "doodle_lines" to "Lines", "doodle_chat" to "Lines", "doodle_neon" to "Lines",
         "gouache" to "Painted", "chalk" to "Chalk",
         // Art
         "art_mandala" to "Ornament", "art_rose_window" to "Ornament", "art_ridges" to "Lines", "art_waves" to "Lines", "art_bauhaus" to "Poster",

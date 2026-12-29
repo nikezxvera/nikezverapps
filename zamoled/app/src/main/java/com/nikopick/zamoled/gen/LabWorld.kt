@@ -891,7 +891,9 @@ private class LabStyle(id: String, name: String, private val icons: List<LabIcon
 
     override fun draw(s: Scene) {
         val roll = s.i(0, 100)
-        val kind = if (roll < 52) 0 else if (roll < 78) 1 else 2
+        // 3 is the chat-background look: even line icons packed close under a soft colour gradient.
+        val kind = if (roll < 45) 3 else if (roll < 72) 0 else if (roll < 90) 1 else 2
+        if (kind == 3) { s.chatPattern(icons, 3f, true); return }
         val colors = s.palette.colors
         var order = icons.shuffled(s.rnd)
         var n = 0

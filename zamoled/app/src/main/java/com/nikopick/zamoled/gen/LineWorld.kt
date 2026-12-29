@@ -39,7 +39,7 @@ object LineConstellation : Style("line_constellation", "Constellation", Category
             // One branch off the main chain, the way real figures fork.
             val fork = pts[s.i(1, n - 1)]
             line.moveTo(fork[0], fork[1]); line.lineTo(fork[0] + s.f(-90f, 90f), fork[1] + s.f(90f, 170f))
-            s.canvas.drawPath(line, s.stroke(ink, 1.6f, 170))
+            s.canvas.drawPath(line, s.stroke(ink, 2.4f, 210))
             for (p in pts) {
                 val r = s.f(3f, 7f)
                 s.canvas.drawCircle(p[0], p[1], r * 2.2f, s.fill(Color.BLACK))
@@ -112,8 +112,8 @@ object Contours : Style("contours", "Contours", Category.MINIMAL) {
         for (k in 0 until peaks) {
             val cx = s.w * s.f(0.2f, 0.8f)
             val cy = s.h * s.f(0.35f, 0.8f)
-            val rings = s.count(9)
-            val step = s.f(30f, 44f)
+            val rings = s.count(11)
+            val step = s.f(38f, 54f)
             val off = s.f(0f, 100f)
             for (r in 1..rings) {
                 val path = Path()
@@ -127,7 +127,7 @@ object Contours : Style("contours", "Contours", Category.MINIMAL) {
                     if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
                 }
                 path.close()
-                s.canvas.drawPath(path, s.stroke(ink, if (r % 4 == 0) 2.2f else 1.2f, (210 - r * 12).coerceAtLeast(50)))
+                s.canvas.drawPath(path, s.stroke(ink, if (r % 4 == 0) 2.8f else 1.8f, (235 - r * 10).coerceAtLeast(90)))
             }
             s.canvas.drawLine(cx - 8f, cy, cx + 8f, cy, s.stroke(s.color(1), 2f))
             s.canvas.drawLine(cx, cy - 8f, cx, cy + 8f, s.stroke(s.color(1), 2f))
@@ -144,18 +144,18 @@ object Orbits : Style("orbits", "Orbits", Category.MINIMAL) {
         val cx = s.cx + s.f(-60f, 60f)
         val cy = s.h * s.f(0.5f, 0.62f)
         val tilt = s.f(-28f, 28f)
-        val squash = s.f(0.3f, 0.5f)
+        val squash = s.f(0.38f, 0.58f)
         val n = s.count(5).coerceIn(2, 10)
         s.canvas.save()
         s.canvas.rotate(tilt, cx, cy)
         for (k in 1..n) {
-            val r = 60f + k * (s.w * 0.44f - 60f) / n
+            val r = 70f + k * (s.w * 0.47f - 70f) / n
             val rect = RectF(cx - r, cy - r * squash, cx + r, cy + r * squash)
-            s.canvas.drawOval(rect, s.stroke(ink, 1.3f, 150))
+            s.canvas.drawOval(rect, s.stroke(ink, 2f, 190))
             val a = s.f(0f, (2 * PI).toFloat())
             val px = cx + cos(a) * r
             val py = cy + sin(a) * r * squash
-            val pr = s.f(4f, 11f)
+            val pr = s.f(7f, 16f)
             s.canvas.drawCircle(px, py, pr + 5f, s.fill(Color.BLACK))
             s.canvas.drawCircle(px, py, pr, s.fill(s.color(k)))
             if (s.chance(0.3f)) s.canvas.drawOval(RectF(px - pr * 2f, py - pr * 0.5f, px + pr * 2f, py + pr * 0.5f), s.stroke(ink, 1.2f, 200))

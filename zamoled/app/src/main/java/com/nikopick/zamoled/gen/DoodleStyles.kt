@@ -33,6 +33,12 @@ enum class PenLook {
 
     /** Cartoon: a flat fill under a clean, bold outline. No texture, no wobble. */
     COMIC,
+
+    /**
+     * Clean sticker art, the way modern doodle wallpapers are drawn: a flat fill, one crisp band of cel shade on the side
+     * away from the light, a small gloss highlight toward it, and an even, bold outline. Every edge is sharp.
+     */
+    CLEAN,
 }
 
 /**
@@ -55,6 +61,7 @@ class Pen(
     val look: PenLook = PenLook.PLAIN,
 ) {
     val c: Canvas get() = s.canvas
+    private val penAlpha = alpha
     private val lineW = width
     private val linePaint = s.stroke(ink, width, alpha)
 
@@ -82,9 +89,9 @@ class Pen(
 
     // ---- hand-made looks ----
 
-    private val wobble = DiscretePathEffect(0.12f, 0.02f)
-    private val wobbleFine = DiscretePathEffect(0.07f, 0.012f)
-    private val dust = DiscretePathEffect(0.1f, 0.03f)
+    private val wobble = DiscretePathEffect(0.1f, 0.011f)
+    private val wobbleFine = DiscretePathEffect(0.07f, 0.007f)
+    private val dust = DiscretePathEffect(0.09f, 0.018f)
 
     private val brushLine = s.stroke(ink, width * 1.05f, alpha).apply { pathEffect = wobble }
     private val brushBleed = s.stroke(ink, width * 0.5f, alpha * 5 / 12).apply { pathEffect = wobbleFine }
@@ -96,15 +103,15 @@ class Pen(
         strokeCap = Paint.Cap.ROUND
     }
     private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(150, 0, 0, 0)
+        color = Color.argb(170, 0, 0, 0)
         style = Paint.Style.FILL_AND_STROKE
         strokeWidth = width * 4.6f
         strokeJoin = Paint.Join.ROUND
-        maskFilter = BlurMaskFilter(width * 2.6f, BlurMaskFilter.Blur.NORMAL)
+        maskFilter = BlurMaskFilter(width * 1.2f, BlurMaskFilter.Blur.NORMAL)
     }
     private val chalkLine = s.stroke(ink, width * 1.25f, alpha * 9 / 10).apply { pathEffect = dust }
     private val chalkEdge = s.stroke(ink, width * 0.55f, alpha * 5 / 9).apply { pathEffect = wobbleFine }
-    private val chalkHaze = s.stroke(ink, width * 3.2f, alpha / 5, width * 1.8f)
+    private val chalkHaze = s.stroke(ink, width * 2.4f, alpha / 10, width * 1.2f)
 
     private fun shape(p: Path, fill: Int, closed: Boolean = true) {
         when (look) {
@@ -119,6 +126,7 @@ class Pen(
             PenLook.PAINTED -> painted(p, fill, closed)
             PenLook.CHALK -> chalked(p, fill, closed)
             PenLook.COMIC -> comic(p, fill, closed)
+            PenLook.CLEAN -> clean(p, fill, closed)
         }
     }
 
@@ -130,7 +138,7 @@ class Pen(
             p.computeBounds(box, true)
             // Pigment never lands exactly inside the outline, which is most of what makes it look painted.
             c.save()
-            c.translate(lineW * 0.55f, lineW * 0.35f)
+            c.translate(lineW * 0.3f, lineW * 0.2f)
             val paint = if (shaded) Shade.volume(box, col) else s.fill(col)
             paint.pathEffect = wobble
             c.drawPath(p, paint)
@@ -158,6 +166,38 @@ class Pen(
         c.drawPath(p, comicLine)
     }
 
+    private val cleanLine = s.stroke(ink, width * 1.2f, alpha)
+    private val glossPaint = s.stroke(Color.WHITE, width * 1.1f, alpha * 3 / 4)
+
+    private fun clean(p: Path, fill: Int, closed: Boolean) {
+        val colors = fillColors
+        if (closed && colors != null && fill >= 0) {
+            val col = colors[fill % colors.size]
+            val box = RectF()
+            p.computeBounds(box, true)
+            val size = maxOf(box.width(), box.height())
+            // Cel shade: the shape in a deeper tone, then the shape again in its own colour, nudged toward the light.
+            // What is left uncovered is one clean crescent of shade along the far edge.
+            c.drawPath(p, s.fill(darken(col, 0.3f), penAlpha))
+            c.save()
+            c.clipPath(p)
+            c.translate(-size * 0.09f, -size * 0.09f)
+            c.drawPath(p, s.fill(col, penAlpha))
+            c.restore()
+            // A gloss highlight: a short curved stroke near the top-left of larger shapes.
+            if (size > lineW * 9f) {
+                c.save()
+                c.clipPath(p)
+                val rx = box.width() * 0.5f
+                val ry = box.height() * 0.5f
+                val hl = RectF(box.left + rx * 0.28f, box.top + ry * 0.28f, box.right - rx * 0.55f, box.bottom - ry * 0.55f)
+                c.drawArc(hl, 190f, 60f, false, glossPaint)
+                c.restore()
+            }
+        }
+        c.drawPath(p, cleanLine)
+    }
+
     private fun chalked(p: Path, fill: Int, closed: Boolean) {
         val colors = fillColors
         if (closed && colors != null && fill >= 0) {
@@ -170,7 +210,7 @@ class Pen(
             var x = box.left - box.height()
             while (x < box.right) {
                 c.drawLine(x, box.bottom, x + box.height(), box.top, paint)
-                x += lineW * 2.6f
+                x += lineW * 3.2f
             }
             c.restore()
         }
@@ -182,11 +222,11 @@ class Pen(
     private val handMade: Boolean get() = look != PenLook.PLAIN
 
     /** True on the pass that draws the doodle's real detail (not its shadow or die-cut border). */
-    val detailed: Boolean get() = look == PenLook.PAINTED || look == PenLook.PLAIN || look == PenLook.CHALK || look == PenLook.COMIC
+    val detailed: Boolean get() = look == PenLook.PAINTED || look == PenLook.PLAIN || look == PenLook.CHALK || look == PenLook.COMIC || look == PenLook.CLEAN
 
     /** The outline width in this pen's unit space. */
     val lw: Float get() = lineW
-    private val marksDetail: Boolean get() = look == PenLook.PAINTED || look == PenLook.CHALK || look == PenLook.COMIC
+    private val marksDetail: Boolean get() = look == PenLook.PAINTED || look == PenLook.CHALK || look == PenLook.COMIC || look == PenLook.CLEAN
 
     fun path(p: Path, fill: Int = -1) {
         if (handMade) { shape(p, fill); return }
@@ -294,7 +334,50 @@ object Doodles {
         ::sparkle, ::gem, ::ghost, ::skull, ::cat, ::paw, ::controller, ::dice, ::glasses, ::atom,
         ::rainbow, ::guitar, ::peace, ::wifi, ::octopus, ::spider, ::iceCream, ::coffee, ::rocket, ::ufo,
         ::comet, ::mushroom, ::headphones, ::pizza, ::eye, ::crown, ::cassette, ::alien, ::bone, ::sun,
+        ::cactus, ::donut, ::lollipop, ::balloon, ::paperPlane, ::leaf, ::cherries, ::camera,
+        ::envelope, ::bulb, ::cupcake, ::umbrella, ::butterfly, ::fish, ::boba, ::key,
     )
+
+    /**
+     * Icons that read well with a little face on them, and where the face sits (x, y in unit space, size).
+     * The Kawaii style puts a face on these; other icons are drawn as they are.
+     */
+    val faces: Map<Int, FloatArray> = mapOf(
+        0 to floatArrayOf(0f, 0.08f, 0.8f), 1 to floatArrayOf(0f, -0.05f, 0.9f), 3 to floatArrayOf(0f, 0f, 0.6f),
+        5 to floatArrayOf(0f, 0.02f, 0.8f), 9 to floatArrayOf(-0.42f, 0.1f, 0.6f), 26 to floatArrayOf(0f, -0.42f, 0.7f),
+        27 to floatArrayOf(0f, 0.25f, 0.7f), 30 to floatArrayOf(0.5f, -0.5f, 0.5f), 31 to floatArrayOf(0f, 0.35f, 0.5f),
+        33 to floatArrayOf(0f, -0.05f, 0.6f), 39 to floatArrayOf(0f, 0.02f, 0.75f), 40 to floatArrayOf(0f, -0.3f, 0.4f),
+        43 to floatArrayOf(0f, -0.3f, 0.8f), 49 to floatArrayOf(0f, -0.45f, 0.7f), 50 to floatArrayOf(0f, 0.45f, 0.6f),
+        54 to floatArrayOf(0f, 0.05f, 0.6f),
+    )
+
+    /** A small kawaii face: two dark eyes with a catchlight, a tiny smile and two blush marks. Size 0 means the icon already has one. */
+    fun face(p: Pen, x: Float, y: Float, k: Float) {
+        if (k <= 0f || !p.detailed) return
+        val e = 0.1f * k
+        val gap = 0.24f * k
+        p.blackDot(x - gap, y, e)
+        p.blackDot(x + gap, y, e)
+        p.c.drawCircle(x - gap - e * 0.35f, y - e * 0.35f, e * 0.38f, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
+        p.c.drawCircle(x + gap - e * 0.35f, y - e * 0.35f, e * 0.38f, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
+        val blush = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(150, 255, 120, 150) }
+        p.c.drawOval(RectF(x - gap * 1.85f, y + e * 1.1f, x - gap * 1.05f, y + e * 2.2f), blush)
+        p.c.drawOval(RectF(x + gap * 1.05f, y + e * 1.1f, x + gap * 1.85f, y + e * 2.2f), blush)
+        val mouth = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK; style = android.graphics.Paint.Style.STROKE; strokeWidth = e * 0.55f; strokeCap = android.graphics.Paint.Cap.ROUND
+        }
+        p.c.drawArc(RectF(x - e * 1.1f, y + e * 0.2f, x + e * 1.1f, y + e * 1.8f), 20f, 140f, false, mouth)
+    }
+
+    /** A shuffled run through every icon, so a wallpaper uses many different doodles and never repeats one next to itself. */
+    fun deck(s: Scene, from: List<Int> = icons.indices.toList()): () -> Int {
+        var order = from.shuffled(s.rnd)
+        var n = 0
+        return {
+            if (n == order.size) { val last = order.last(); order = from.shuffled(s.rnd); if (order.size > 1 && order[0] == last) order = order.drop(1) + order[0]; n = 0 }
+            order[n++]
+        }
+    }
 
     val count: Int get() = icons.size
 
@@ -710,6 +793,201 @@ object Doodles {
             b.op(k, Path.Op.UNION)
         }
         p.path(b, 4)
+    }
+
+    private fun cactus(p: Pen) {
+        p.poly(-0.55f, 0.55f, 0.55f, 0.55f, 0.42f, 1f, -0.42f, 1f, fill = 1)
+        val arms = Path().apply {
+            addRoundRect(RectF(-0.22f, -0.95f, 0.22f, 0.6f), 0.22f, 0.22f, Path.Direction.CW)
+            val l = Path().apply { addRoundRect(RectF(-0.68f, -0.45f, -0.4f, 0.12f), 0.14f, 0.14f, Path.Direction.CW) }
+            val lj = Path().apply { addRoundRect(RectF(-0.68f, -0.02f, -0.1f, 0.22f), 0.12f, 0.12f, Path.Direction.CW) }
+            val r = Path().apply { addRoundRect(RectF(0.4f, -0.7f, 0.68f, -0.05f), 0.14f, 0.14f, Path.Direction.CW) }
+            val rj = Path().apply { addRoundRect(RectF(0.1f, -0.2f, 0.68f, 0.04f), 0.12f, 0.12f, Path.Direction.CW) }
+            op(l, Path.Op.UNION); op(lj, Path.Op.UNION); op(r, Path.Op.UNION); op(rj, Path.Op.UNION)
+        }
+        p.path(arms, 0)
+        p.line(0f, -0.6f, 0f, -0.35f)
+        p.line(0f, 0.05f, 0f, 0.3f)
+    }
+
+    private fun donut(p: Pen) {
+        val ring = Path().apply { addCircle(0f, 0f, 0.92f, Path.Direction.CW); addCircle(0f, 0f, 0.3f, Path.Direction.CCW) }
+        p.path(ring, 3)
+        val icing = Path().apply {
+            moveTo(-0.78f, 0.05f)
+            cubicTo(-0.9f, -0.75f, 0.85f, -0.95f, 0.8f, 0.0f)
+            cubicTo(0.7f, 0.35f, 0.5f, 0.1f, 0.35f, 0.35f)
+            cubicTo(0.15f, 0.6f, -0.2f, 0.4f, -0.4f, 0.5f)
+            cubicTo(-0.6f, 0.6f, -0.7f, 0.35f, -0.78f, 0.05f)
+            addCircle(0f, 0f, 0.3f, Path.Direction.CCW)
+        }
+        p.path(icing, 0)
+        for ((x, y, a) in listOf(Triple(-0.45f, -0.4f, 30f), Triple(0.1f, -0.62f, -20f), Triple(0.5f, -0.3f, 60f), Triple(-0.55f, 0.15f, -50f), Triple(0.45f, 0.18f, 10f))) {
+            p.c.save(); p.c.rotate(a, x, y); p.line(x - 0.08f, y, x + 0.08f, y); p.c.restore()
+        }
+    }
+
+    private fun lollipop(p: Pen) {
+        p.rrect(-0.06f, 0.2f, 0.06f, 1f, 0.05f, 4)
+        p.circle(0f, -0.32f, 0.62f, 0)
+        val sw = Path()
+        for (k in 0..50) {
+            val t = k / 50f
+            val a = t * TAU * 2.2f
+            val r = 0.55f * t
+            if (k == 0) sw.moveTo(0f, -0.32f) else sw.lineTo(cos(a) * r, -0.32f + sin(a) * r)
+        }
+        p.path(sw)
+    }
+
+    private fun balloon(p: Pen) {
+        val str = Path().apply { moveTo(0f, 0.55f); cubicTo(0.25f, 0.7f, -0.25f, 0.85f, 0.05f, 1.05f) }
+        p.path(str)
+        val b = Path().apply {
+            moveTo(0f, 0.5f)
+            cubicTo(-0.95f, 0.1f, -0.75f, -1f, 0f, -1f)
+            cubicTo(0.75f, -1f, 0.95f, 0.1f, 0f, 0.5f)
+            close()
+        }
+        p.path(b, 2)
+        p.poly(-0.1f, 0.6f, 0.1f, 0.6f, 0f, 0.48f, fill = 2)
+    }
+
+    private fun paperPlane(p: Pen) {
+        p.poly(-1f, -0.05f, 1f, -0.7f, -0.2f, 0.2f, fill = 3)
+        p.poly(-0.2f, 0.2f, 1f, -0.7f, 0.1f, 0.75f, fill = 4)
+        p.poly(-0.2f, 0.2f, 0f, 0.55f, 0.1f, 0.35f, fill = 0)
+    }
+
+    private fun leaf(p: Pen) {
+        val l = Path().apply {
+            moveTo(-0.75f, 0.75f)
+            cubicTo(-0.9f, -0.3f, 0.1f, -0.95f, 0.85f, -0.85f)
+            cubicTo(0.95f, -0.1f, 0.3f, 0.9f, -0.75f, 0.75f)
+            close()
+        }
+        p.path(l, 1)
+        p.line(-0.95f, 0.95f, 0.55f, -0.55f)
+        for (t in floatArrayOf(-0.35f, 0f, 0.3f)) {
+            p.line(t, -t, t - 0.05f, -t - 0.3f)
+            p.line(t, -t, t + 0.3f, -t + 0.05f)
+        }
+    }
+
+    private fun cherries(p: Pen) {
+        val stems = Path().apply { moveTo(-0.45f, 0.35f); quadTo(-0.2f, -0.4f, 0.25f, -0.85f); moveTo(0.45f, 0.45f); quadTo(0.4f, -0.3f, 0.25f, -0.85f) }
+        p.path(stems)
+        p.c.save(); p.c.rotate(-25f, 0.4f, -0.8f); p.oval(0.25f, -0.95f, 0.85f, -0.65f, 1); p.c.restore()
+        p.circle(-0.48f, 0.55f, 0.38f, 0)
+        p.circle(0.45f, 0.62f, 0.36f, 0)
+    }
+
+    private fun camera(p: Pen) {
+        p.rrect(-0.35f, -0.72f, 0.2f, -0.45f, 0.06f, 4)
+        p.rrect(-0.98f, -0.55f, 0.98f, 0.7f, 0.2f, 3)
+        p.circle(0f, 0.08f, 0.45f, 4)
+        p.circle(0f, 0.08f, 0.26f, 0)
+        p.circle(0.68f, -0.3f, 0.08f, 1)
+    }
+
+    private fun envelope(p: Pen) {
+        p.rrect(-0.98f, -0.62f, 0.98f, 0.62f, 0.1f, 4)
+        p.poly(-0.98f, -0.55f, 0f, 0.15f, 0.98f, -0.55f, close = false)
+        val h = Path().apply {
+            moveTo(0f, 0.5f)
+            cubicTo(-0.4f, 0.25f, -0.25f, 0.0f, 0f, 0.15f)
+            cubicTo(0.25f, 0.0f, 0.4f, 0.25f, 0f, 0.5f)
+            close()
+        }
+        p.path(h, 0)
+    }
+
+    private fun bulb(p: Pen) {
+        p.rrect(-0.28f, 0.42f, 0.28f, 0.85f, 0.08f, 4)
+        p.line(-0.28f, 0.57f, 0.28f, 0.57f)
+        p.line(-0.28f, 0.71f, 0.28f, 0.71f)
+        val g = Path().apply {
+            moveTo(-0.3f, 0.42f)
+            cubicTo(-0.35f, 0.1f, -0.75f, -0.1f, -0.72f, -0.45f)
+            cubicTo(-0.68f, -1.05f, 0.68f, -1.05f, 0.72f, -0.45f)
+            cubicTo(0.75f, -0.1f, 0.35f, 0.1f, 0.3f, 0.42f)
+            close()
+        }
+        p.path(g, 1)
+        p.poly(-0.15f, 0.42f, -0.15f, 0.05f, 0f, -0.15f, 0.15f, 0.05f, 0.15f, 0.42f, close = false)
+    }
+
+    private fun cupcake(p: Pen) {
+        p.poly(-0.68f, 0.05f, 0.68f, 0.05f, 0.48f, 0.95f, -0.48f, 0.95f, fill = 0)
+        for (x in floatArrayOf(-0.3f, 0f, 0.3f)) p.line(x * 1.2f, 0.1f, x, 0.9f)
+        val top = Path().apply {
+            moveTo(-0.78f, 0.1f)
+            cubicTo(-1f, -0.2f, -0.7f, -0.5f, -0.45f, -0.4f)
+            cubicTo(-0.5f, -0.85f, 0.15f, -0.95f, 0.2f, -0.55f)
+            cubicTo(0.5f, -0.75f, 0.95f, -0.45f, 0.78f, 0.1f)
+            close()
+        }
+        p.path(top, 3)
+        p.circle(0.05f, -0.82f, 0.13f, 1)
+    }
+
+    private fun umbrella(p: Pen) {
+        val handle = Path().apply { moveTo(0f, -0.1f); lineTo(0f, 0.75f); arcTo(RectF(-0.3f, 0.6f, 0f, 0.9f), 0f, 180f, false) }
+        p.path(handle)
+        val canopy = Path().apply {
+            moveTo(-1f, -0.1f)
+            cubicTo(-0.95f, -0.95f, 0.95f, -0.95f, 1f, -0.1f)
+            quadTo(0.83f, -0.28f, 0.66f, -0.1f)
+            quadTo(0.5f, -0.28f, 0.33f, -0.1f)
+            quadTo(0.16f, -0.28f, 0f, -0.1f)
+            quadTo(-0.16f, -0.28f, -0.33f, -0.1f)
+            quadTo(-0.5f, -0.28f, -0.66f, -0.1f)
+            quadTo(-0.83f, -0.28f, -1f, -0.1f)
+            close()
+        }
+        p.path(canopy, 2)
+        p.line(0f, -0.72f, 0f, -0.86f)
+    }
+
+    private fun butterfly(p: Pen) {
+        for (sgn in floatArrayOf(-1f, 1f)) {
+            val up = Path().apply { moveTo(0f, -0.1f); cubicTo(sgn * 0.4f, -1f, sgn * 1.1f, -0.85f, sgn * 0.9f, -0.2f); cubicTo(sgn * 0.8f, 0.05f, sgn * 0.3f, 0.05f, 0f, -0.1f); close() }
+            val dn = Path().apply { moveTo(0f, 0.05f); cubicTo(sgn * 0.6f, 0f, sgn * 0.85f, 0.65f, sgn * 0.45f, 0.72f); cubicTo(sgn * 0.2f, 0.75f, sgn * 0.05f, 0.4f, 0f, 0.05f); close() }
+            p.path(up, 0)
+            p.path(dn, 1)
+            p.circle(sgn * 0.55f, -0.45f, 0.1f, 4)
+        }
+        p.rrect(-0.08f, -0.42f, 0.08f, 0.6f, 0.08f, 3)
+        p.arc(-0.35f, -0.95f, -0.02f, -0.4f, 270f, 90f)
+        p.arc(0.02f, -0.95f, 0.35f, -0.4f, 180f, 90f)
+    }
+
+    private fun fish(p: Pen) {
+        p.poly(0.55f, 0f, 1f, -0.45f, 0.92f, 0f, 1f, 0.45f, fill = 1)
+        val b = Path().apply { moveTo(-0.95f, 0f); cubicTo(-0.6f, -0.7f, 0.35f, -0.65f, 0.62f, 0f); cubicTo(0.35f, 0.65f, -0.6f, 0.7f, -0.95f, 0f); close() }
+        p.path(b, 0)
+        p.arc(-0.35f, -0.4f, 0.15f, 0.4f, 300f, 120f)
+        p.darkDot(-0.55f, -0.08f, 0.08f)
+    }
+
+    private fun boba(p: Pen) {
+        p.line(0.1f, -0.7f, 0.3f, -1.05f)
+        p.poly(-0.55f, -0.45f, 0.55f, -0.45f, 0.42f, 0.95f, -0.42f, 0.95f, fill = 3)
+        p.rrect(-0.65f, -0.62f, 0.65f, -0.4f, 0.08f, 0)
+        for ((x, y) in listOf(-0.22f to 0.75f, 0.05f to 0.8f, 0.25f to 0.7f, -0.05f to 0.58f, -0.25f to 0.52f, 0.2f to 0.5f)) p.darkDot(x, y, 0.08f)
+    }
+
+    private fun key(p: Pen) {
+        val k = Path().apply {
+            addCircle(-0.5f, 0f, 0.42f, Path.Direction.CW)
+            val shaft = Path().apply { addRoundRect(RectF(-0.15f, -0.1f, 0.98f, 0.1f), 0.06f, 0.06f, Path.Direction.CW) }
+            val t1 = Path().apply { addRect(0.55f, 0f, 0.7f, 0.35f, Path.Direction.CW) }
+            val t2 = Path().apply { addRect(0.8f, 0f, 0.95f, 0.28f, Path.Direction.CW) }
+            op(shaft, Path.Op.UNION); op(t1, Path.Op.UNION); op(t2, Path.Op.UNION)
+            val hole = Path().apply { addCircle(-0.55f, 0f, 0.16f, Path.Direction.CW) }
+            op(hole, Path.Op.DIFFERENCE)
+        }
+        p.path(k, 1)
     }
 
     private fun sun(p: Pen) {

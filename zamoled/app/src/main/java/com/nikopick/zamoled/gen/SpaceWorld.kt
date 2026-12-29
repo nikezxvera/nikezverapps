@@ -84,7 +84,7 @@ object Ascent : Style("space_ascent", "Ascent", Category.SPACE) {
         s.spaceStars(85, limbY)
         val x = s.w * s.f(0.34f, 0.66f)
         val y = limbY * s.f(0.28f, 0.5f)
-        val u = s.w * 0.021f
+        val u = s.w * 0.034f
         val trail = limbY * s.f(0.34f, 0.52f)
         val shader = LinearGradient(x, y, x, y + trail, Color.argb(235, 255, 255, 255), Color.argb(0, 255, 255, 255), Shader.TileMode.CLAMP)
         val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -97,12 +97,12 @@ object Ascent : Style("space_ascent", "Ascent", Category.SPACE) {
         val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             this.shader = shader
             style = Paint.Style.STROKE
-            strokeWidth = 2.2f
+            strokeWidth = 3f
         }
         s.canvas.drawLine(x, y + u * 0.7f, x, y + trail, glowPaint)
         s.canvas.drawLine(x, y + u * 0.7f, x, y + trail, line)
         s.canvas.drawPath(shuttlePath(x, y, u), s.fill(Color.WHITE))
-        s.limb(limbY, s.w * 0.007f, tint)
+        s.limb(limbY, s.w * 0.009f, tint)
     }
 }
 
@@ -117,7 +117,7 @@ object LoneSatellite : Style("space_satellite", "Lone Satellite", Category.SPACE
         val x = s.w * s.f(0.3f, 0.7f)
         val y = limbY * s.f(0.32f, 0.62f)
         val tilt = s.f(-28f, 28f)
-        val k = s.w * 0.0036f
+        val k = s.w * 0.0058f
         val c = s.canvas
         c.save()
         c.translate(x, y)
@@ -136,7 +136,7 @@ object LoneSatellite : Style("space_satellite", "Lone Satellite", Category.SPACE
         c.drawLine(0f, -5f, 0f, -16f, ink)
         c.drawArc(-5f, -24f, 5f, -14f, 20f, 140f, false, ink)
         c.restore()
-        s.limb(limbY, s.w * 0.006f, tint)
+        s.limb(limbY, s.w * 0.008f, tint)
     }
 }
 
@@ -156,15 +156,15 @@ object Comet : Style("space_comet", "Comet", Category.SPACE) {
             val len = s.h * s.f(0.14f, 0.36f)
             val ex = hx + cos(a) * len
             val ey = hy + sin(a) * len
-            val sh = LinearGradient(hx, hy, ex, ey, Color.argb(95, Color.red(tint), Color.green(tint), Color.blue(tint)), Color.argb(0, 255, 255, 255), Shader.TileMode.CLAMP)
+            val sh = LinearGradient(hx, hy, ex, ey, Color.argb(150, Color.red(tint), Color.green(tint), Color.blue(tint)), Color.argb(0, 255, 255, 255), Shader.TileMode.CLAMP)
             val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 shader = sh
                 style = Paint.Style.STROKE
-                strokeWidth = s.f(0.8f, 3.2f)
+                strokeWidth = s.f(1.2f, 4f)
                 strokeCap = Paint.Cap.ROUND
             }
             s.canvas.drawLine(hx, hy, ex, ey, p)
         }
-        s.glowDot(hx, hy, 3.2f, Color.WHITE, glow = 26f)
+        s.glowDot(hx, hy, 5f, Color.WHITE, glow = 30f)
     }
 }

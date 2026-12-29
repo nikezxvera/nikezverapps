@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import kotlin.math.PI
@@ -96,36 +97,54 @@ object Oscilloscope : Style("oscilloscope", "Oscilloscope", Category.AUDIO) {
 // ---------- City ----------
 
 object Skyline : Style("skyline", "Skyline", Category.CITY) {
+    override val autoPalettes = listOf("sunset", "cyber", "gold", "ocean", "violet", "hue")
+
     override fun draw(s: Scene) {
-        s.faintStars(150, s.h * 0.5f)
-        s.glowDot(s.w * s.f(0.15f, 0.85f), s.h * s.f(0.12f, 0.25f), 36f, s.color(2), 30f, 220)
-        for (layer in 0..1) {
-            var x = -10f
-            val base = s.h * (0.86f + layer * 0.04f)
-            val outlineAlpha = if (layer == 0) 70 else 150
-            while (x < s.w + 10f) {
-                val bw = s.f(50f, 120f)
-                val bh = s.f(160f, 560f) * (if (layer == 0) 1.15f else 0.8f)
+        s.faintStars(140, s.h * 0.5f)
+        // A big low moon behind the towers.
+        val mx = s.w * s.f(0.2f, 0.8f)
+        val my = s.h * s.f(0.3f, 0.42f)
+        val mr = s.w * s.f(0.1f, 0.15f)
+        s.softGlow(mx, my, mr * 3f, s.color(0), 80)
+        s.canvas.drawCircle(mx, my, mr, s.fill(lighten(s.color(0), 0.55f)))
+        val warm = Color.rgb(255, 214, 140)
+        // Three ranks of towers: a pale far rank, a mid rank, and black towers in front with lit windows.
+        for (layer in 0..2) {
+            val base = s.h * (0.8f + layer * 0.06f)
+            val tone = when (layer) { 0 -> darken(s.color(1), 0.8f); 1 -> darken(s.color(1), 0.91f); else -> Color.BLACK }
+            val rim = lighten(s.color(0), 0.25f)
+            var x = -20f
+            while (x < s.w + 20f) {
+                val bw = s.f(60f, 140f) * (1f + layer * 0.15f)
+                val bh = s.h * s.f(0.12f, 0.4f) * (1.25f - layer * 0.25f)
                 val top = base - bh
-                s.canvas.drawRect(x, top, x + bw, s.h + 10f, s.fill(Color.BLACK))
-                s.canvas.drawRect(x, top, x + bw, s.h + 10f, s.stroke(s.color(0), 1.4f, outlineAlpha))
-                var wy = top + 14f
-                while (wy < s.h - 10f) {
-                    var wx = x + 10f
-                    while (wx < x + bw - 14f) {
-                        if (s.chance(if (layer == 0) 0.06f else 0.14f)) {
-                            s.canvas.drawRect(wx, wy, wx + 7f, wy + 10f, s.fill(s.anyColor(), s.i(120, 240)))
+                val body = Path()
+                body.addRect(x, top, x + bw, s.h + 10f, Path.Direction.CW)
+                // set-back crown on some towers
+                if (s.chance(0.4f)) body.addRect(x + bw * 0.2f, top - bh * 0.08f, x + bw * 0.8f, top + 2f, Path.Direction.CW)
+                if (s.chance(0.25f)) body.addRect(x + bw * 0.4f, top - bh * 0.16f, x + bw * 0.6f, top + 2f, Path.Direction.CW)
+                body.op(Path(), Path.Op.UNION)
+                s.canvas.drawPath(body, s.fill(tone))
+                s.canvas.drawPath(body, s.stroke(rim, if (layer == 2) 2f else 1.4f, 90 + layer * 50))
+                if (layer > 0) {
+                    val lit = if (layer == 2) 0.24f else 0.12f
+                    val col = if (s.chance(0.5f)) warm else lighten(s.anyColor(), 0.3f)
+                    var wy = top + 16f
+                    while (wy < s.h - 12f) {
+                        var wx = x + 10f
+                        while (wx < x + bw - 16f) {
+                            if (s.chance(lit)) s.canvas.drawRect(wx, wy, wx + 9f, wy + 13f, s.fill(col, s.i(170, 256)))
+                            wx += 18f
                         }
-                        wx += 15f
+                        wy += 24f
                     }
-                    wy += 20f
                 }
-                if (layer == 1 && s.chance(0.25f)) {
+                if (layer == 2 && s.chance(0.3f)) {
                     val ax = x + bw / 2f
-                    s.canvas.drawLine(ax, top, ax, top - 40f, s.stroke(s.color(0), 1.4f, 150))
-                    s.glowDot(ax, top - 42f, 2.5f, Color.rgb(255, 64, 64), 8f)
+                    s.canvas.drawLine(ax, top - bh * 0.1f, ax, top - bh * 0.1f - 60f, s.stroke(rim, 2f, 200))
+                    s.glowDot(ax, top - bh * 0.1f - 62f, 3f, Color.rgb(255, 64, 64), 10f)
                 }
-                x += bw + s.f(-6f, 14f)
+                x += bw + s.f(-4f, 10f)
             }
         }
     }
@@ -166,35 +185,69 @@ object NeonRain : Style("neon_rain", "Neon Rain", Category.CITY) {
 }
 
 object NightHighway : Style("night_highway", "Night Highway", Category.CITY) {
+    override val autoPalettes = listOf("cyber", "sunset", "hue", "violet", "lava")
+
     override fun draw(s: Scene) {
-        val vx = s.cx + s.f(-80f, 80f)
-        val vy = s.h * s.f(0.4f, 0.5f)
-        s.faintStars(90, vy - 60f)
+        // A retro night drive: a striped sun on the horizon, mountains, and a glowing grid road running to it.
+        val vx = s.cx
+        val vy = s.h * s.f(0.5f, 0.56f)
+        s.faintStars(120, vy - 80f)
+        val sunR = s.w * 0.27f
+        val sunY = vy - sunR * 0.35f
+        s.softGlow(vx, sunY, sunR * 1.8f, s.color(1), 90)
+        s.canvas.save()
+        s.canvas.clipRect(0f, 0f, s.w, vy)
+        s.canvas.drawCircle(vx, sunY, sunR, s.vGradient(sunY - sunR, sunY + sunR, lighten(s.color(2), 0.3f), s.color(1)))
+        // the stripes cut through the lower half of the sun
+        var k = 0
+        var y = sunY + sunR * 0.05f
+        while (y < sunY + sunR) {
+            val gap = 4f + k * 3.2f
+            s.canvas.drawRect(vx - sunR, y, vx + sunR, y + gap, s.fill(Color.BLACK))
+            y += gap + 14f - k * 1.2f
+            k++
+        }
+        s.canvas.restore()
+        // mountains with a lit edge
         val hill = Path()
+        hill.moveTo(-10f, vy)
         var x = -10f
         while (x <= s.w + 10f) {
-            val y = vy - (1f - abs(s.noise.fbm(x * 0.004f, 9f))) * 70f
-            if (x == -10f) hill.moveTo(x, y) else hill.lineTo(x, y)
-            x += 8f
+            val d = abs(x - vx) / s.w
+            val hgt = (0.4f + d * 1.6f) * (1f - abs(s.noise.fbm(x * 0.006f, 4f)) * 1.4f).coerceAtLeast(0.15f) * s.h * 0.09f
+            hill.lineTo(x, vy - hgt)
+            x += 10f
         }
-        s.canvas.drawPath(hill, s.stroke(s.color(2), 1.4f, 90))
-        val edge = s.stroke(s.color(2), 1.2f, 60)
-        s.canvas.drawLine(vx, vy, -200f, s.h, edge)
-        s.canvas.drawLine(vx, vy, s.w + 200f, s.h, edge)
-        val warm = Color.rgb(255, 60, 60)
-        for (side in 0..1) {
-            val color = if (side == 0) warm else s.color(0)
-            repeat(s.count(10)) {
-                val bx = if (side == 0) s.f(-120f, s.w * 0.45f) else s.f(s.w * 0.55f, s.w + 120f)
-                val bend = s.f(-120f, 120f)
-                val p = Path()
-                p.moveTo(bx, s.h + 20f)
-                p.quadTo((bx + vx) / 2f + bend, (s.h + vy) / 2f, vx, vy)
-                s.canvas.drawPath(p, s.stroke(color, 4f, 50, 10f))
-                s.canvas.drawPath(p, s.stroke(color, s.f(1f, 2.4f), s.i(130, 240)))
-            }
+        hill.lineTo(s.w + 10f, vy)
+        hill.close()
+        s.canvas.drawPath(hill, s.fill(Color.BLACK))
+        s.canvas.drawPath(hill, s.stroke(s.color(0), 2.2f, 230))
+        // the floor grid
+        val grid = s.stroke(s.color(0), 1.8f, 200)
+        for (i in -14..14) {
+            s.canvas.drawLine(vx + i * 14f, vy, vx + i * s.w * 0.22f, s.h + 10f, grid)
         }
-        s.glowDot(vx, vy, 4f, Color.WHITE, 16f)
+        var row = 0f
+        while (true) {
+            val t = row * row
+            val gy = vy + (s.h - vy) * t
+            if (gy > s.h) break
+            s.canvas.drawLine(0f, gy, s.w, gy, s.stroke(s.color(0), 1.2f + t * 2f, (100 + 140 * t).toInt()))
+            row += 0.06f
+        }
+        // the road: black asphalt with dashed centre line and lit edges
+        val road = Path().apply { moveTo(vx - 10f, vy); lineTo(vx + 10f, vy); lineTo(vx + s.w * 0.42f, s.h + 10f); lineTo(vx - s.w * 0.42f, s.h + 10f); close() }
+        s.canvas.drawPath(road, s.fill(Color.BLACK))
+        s.canvas.drawLine(vx - 10f, vy, vx - s.w * 0.42f, s.h + 10f, s.stroke(s.color(2), 3f, 240))
+        s.canvas.drawLine(vx + 10f, vy, vx + s.w * 0.42f, s.h + 10f, s.stroke(s.color(2), 3f, 240))
+        var d = 0.02f
+        while (d < 1f) {
+            val y0 = vy + (s.h - vy) * d * d
+            val y1 = vy + (s.h - vy) * (d + 0.04f) * (d + 0.04f)
+            s.canvas.drawLine(vx, y0, vx, y1, s.stroke(Color.WHITE, 1.5f + d * 7f, 230))
+            d += 0.1f
+        }
+        s.canvas.drawLine(0f, vy, s.w, vy, s.stroke(lighten(s.color(1), 0.4f), 2f, 220))
     }
 }
 
@@ -359,24 +412,53 @@ object Bokeh : Style("bokeh", "Bokeh", Category.LIGHT) {
 }
 
 object Fireflies : Style("fireflies", "Fireflies", Category.LIGHT) {
+    override val autoPalettes = listOf("acid", "gold", "aurora", "fire", "ocean")
+
     override fun draw(s: Scene) {
-        val ground = s.h * 0.88f
-        repeat(s.count(110)) {
-            val y = s.h * (0.3f + 0.6f * sqrt(s.f()))
-            val r = s.f(1.2f, 3.6f)
-            s.glowDot(s.f(0f, s.w), y.coerceAtMost(ground), r, s.anyColor(), r * 5f, s.i(140, 256))
-        }
-        // Grass silhouette.
+        s.faintStars(140, s.h * 0.55f)
+        val c = s.color(0)
+        // A meadow: tall blades of grass in silhouette, each with a thin rim of light, and seed heads on a few.
+        val ground = s.h * 0.86f
+        val far = Path()
         var x = -10f
         while (x < s.w + 10f) {
-            val hgt = s.f(40f, 150f)
-            val bend = s.f(-30f, 30f)
-            val p = Path()
-            p.moveTo(x, s.h + 5f)
-            p.quadTo(x + bend * 0.3f, s.h - hgt * 0.6f, x + bend, s.h - hgt)
-            s.canvas.drawPath(p, s.stroke(s.color(0), 1.4f, s.i(40, 110)))
-            x += s.f(5f, 12f)
+            blade(far, x, ground + 30f, s.f(60f, 140f), s.f(-30f, 30f), s.f(5f, 9f))
+            x += s.f(6f, 12f)
         }
+        far.addRect(-10f, ground + 20f, s.w + 10f, s.h + 10f, Path.Direction.CW)
+        s.canvas.drawPath(far, s.fill(darken(c, 0.93f)))
+        s.canvas.drawPath(far, s.stroke(darken(c, 0.5f), 1.4f, 160))
+        // fireflies: crisp cores in a few sizes, bigger and softer near the front
+        repeat(s.count(120)) {
+            val y = s.h * (0.3f + 0.6f * sqrt(s.f()))
+            val near = (y - s.h * 0.35f) / (s.h * 0.55f)
+            val r = s.f(2.4f, 4.4f) * (0.7f + near * 0.9f)
+            val col = mix(c, Color.WHITE, s.f(0.35f, 0.6f))
+            s.glowDot(s.f(0f, s.w), y, r, col, r * 4f, 255)
+        }
+        val front = Path()
+        x = -10f
+        while (x < s.w + 10f) {
+            blade(front, x, s.h + 10f, s.f(90f, 240f), s.f(-50f, 50f), s.f(7f, 12f))
+            x += s.f(8f, 16f)
+        }
+        s.canvas.drawPath(front, s.stroke(lighten(c, 0.2f), 2.2f, 150))
+        s.canvas.drawPath(front, s.fill(Color.BLACK))
+        // a few seed heads catching the light
+        repeat(s.count(7)) {
+            val hx = s.f(20f, s.w - 20f)
+            val hy = s.h - s.f(150f, 260f)
+            s.canvas.drawLine(hx, s.h, hx + s.f(-20f, 20f), hy, s.stroke(Color.BLACK, 4f))
+            s.canvas.drawOval(RectF(hx - 7f, hy - 26f, hx + 7f, hy), s.fill(Color.BLACK))
+            s.canvas.drawOval(RectF(hx - 7f, hy - 26f, hx + 7f, hy), s.stroke(lighten(c, 0.3f), 1.8f, 200))
+        }
+    }
+
+    private fun blade(p: Path, x: Float, base: Float, hgt: Float, bend: Float, wide: Float) {
+        p.moveTo(x - wide / 2f, base)
+        p.quadTo(x + bend * 0.2f, base - hgt * 0.6f, x + bend, base - hgt)
+        p.quadTo(x + bend * 0.25f + wide * 0.4f, base - hgt * 0.55f, x + wide / 2f, base)
+        p.close()
     }
 }
 

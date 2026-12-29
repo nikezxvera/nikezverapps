@@ -33,6 +33,7 @@ Newest first. Built from the git history and Zamoled's release notes. Entries fo
 
 ## Zamoled
 
+- **10.0.0**: The wallpapers, redrawn. Doodle and Lab in a clean sticker style (flat colour, a crisp band of shade, a gloss highlight, an even outline), 16 new doodles, and new Doodle styles: Chat Pattern (line doodles packed under a soft colour gradient, like a chat background), Kawaii, Line Art and Neon. Every Lab topic has 10 to 12 icons and many pages use the chat look. A new Art world: Mandala, Rose Window, Ridgelines, Line Waves and Bauhaus. Skyline, Night Highway and Fireflies are redrawn and the other worlds are bolder. Night Photos are gone.
 - **9.0.0** (not released yet): A full redesign. A wallpaper grows out of the card you tap, follows your finger sideways to the next one and closes when you pull it down. Three pages (Explore, Categories, Favorites), one Customize sheet, and your own words on any wallpaper.
   - Fixed: edits lost when turning the phone, Back after Shuffle, saves and sets that stopped when you left the screen, favourites in a random order, and the daily wallpaper giving up after a failed try.
   - Lighter: pictures are looked up and drawn in the background, neighbours are ready before you swipe, and Settings opens at once.

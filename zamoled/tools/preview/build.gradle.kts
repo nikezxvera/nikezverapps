@@ -46,6 +46,7 @@ tasks.test {
     systemProperty("preview.white", System.getProperty("preview.white") ?: "0")
     systemProperty("preview.text", System.getProperty("preview.text") ?: "")
     systemProperty("preview.audit", System.getProperty("preview.audit") ?: "0")
+    systemProperty("preview.flash", System.getProperty("preview.flash") ?: "0")
     testLogging { showStandardStreams = true }
     maxHeapSize = "3g"
     systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")

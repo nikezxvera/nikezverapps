@@ -35,7 +35,31 @@ val christmasStylesB: List<Style> = listOf(
 private abstract class XStyle(id: String, name: String) : Style(id, name, Category.CHRISTMAS) {
     override val minBlack: Float get() = 0f
     override val bloom: Float get() = 0.8f
+
+    /** The arrangements this picture really draws differently. Only these are offered, so every chip changes it. */
+    abstract val offers: List<DoodleLayout>
+    override val arrangements: List<DoodleLayout>? get() = offers
+
+    /** Scenes with one fixed composition offer it mirrored instead of a drift. */
+    open val mirrors: Boolean get() = false
+    override fun arrangementLabel(layout: DoodleLayout): String = when {
+        mirrors && layout == DoodleLayout.SCATTER -> "Classic"
+        mirrors && layout == DoodleLayout.DIAGONAL -> "Mirror"
+        layout == DoodleLayout.DIAGONAL -> "Drift"
+        layout == DoodleLayout.RINGS -> "Ring"
+        else -> layout.label
+    }
+
+    // Auto picks exactly as it did before these styles had their own lists, so saved favourites keep their look.
+    override fun resolveLayout(layoutId: String, seed: Long): DoodleLayout {
+        val l = DoodleLayout.byId(layoutId)
+        if (l != DoodleLayout.AUTO && l in offers) return l
+        val old = DoodleLayout.CHRISTMAS.filter { it != DoodleLayout.AUTO }
+        return old[(seed xor 0x9E3779B9L).toULong().mod(old.size.toUInt()).toInt()]
+    }
 }
+
+private val MIRRORED = listOf(DoodleLayout.AUTO, DoodleLayout.SCATTER, DoodleLayout.DIAGONAL)
 
 private val GOLD0 = 0xFFFFD34D.toInt()
 private val TEAL0 = 0xFF3DF5D0.toInt()
@@ -83,6 +107,11 @@ private class X(val s: Scene) {
     val ice = role(200f, ICE0, 70f)
 
     fun begin() { cv.save(); cv.scale(sc, sc) }
+
+    /** Mirror the composition left to right when Mirror was picked in the Arrangement row. Call right after [begin]. */
+    fun mirror() {
+        if (s.layoutPicked && s.layout == DoodleLayout.DIAGONAL) { cv.translate(360f, 0f); cv.scale(-1f, 1f) }
+    }
     fun end() { cv.restore() }
 
     fun fill(c: Int, a: Float = 1f, blur: Float = 0f): Paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -171,6 +200,7 @@ private class X(val s: Scene) {
 // ---------------------------------------------------------------- Falling Gold
 
 private object ChristmasFallingGold : XStyle("christmas-falling-gold", "Falling Gold") {
+    override val offers: List<DoodleLayout> get() = listOf(DoodleLayout.AUTO, DoodleLayout.SCATTER, DoodleLayout.DIAGONAL, DoodleLayout.WAVE, DoodleLayout.RINGS, DoodleLayout.SPIRAL)
     override val autoPalettes: List<String>? = listOf("gold", "gold", "xmas", "ice")
     override fun draw(s: Scene) {
         val x = X(s)
@@ -230,6 +260,7 @@ private object ChristmasFallingGold : XStyle("christmas-falling-gold", "Falling 
 // ---------------------------------------------------------------- Glass Baubles
 
 private object ChristmasBaubles : XStyle("christmas-glass-baubles", "Glass Baubles") {
+    override val offers: List<DoodleLayout> get() = listOf(DoodleLayout.AUTO, DoodleLayout.SCATTER, DoodleLayout.DIAGONAL, DoodleLayout.WAVE)
     override val autoPalettes: List<String>? = listOf("xmas", "xmas", "ice", "gold", "holly")
     override val bloom: Float get() = 0.55f
     private fun bauble(x: X, px: Float, py: Float, r: Float, base: Int, stringFrom: Float) {
@@ -305,11 +336,14 @@ private object ChristmasBaubles : XStyle("christmas-glass-baubles", "Glass Baubl
 // ---------------------------------------------------------------- Snow Globe Night
 
 private object ChristmasSnowGlobe : XStyle("christmas-snow-globe", "Snow Globe Night") {
+    override val offers: List<DoodleLayout> get() = MIRRORED
+    override val mirrors: Boolean get() = true
     override val autoPalettes: List<String>? = listOf("xmas", "gold", "ice", "holly")
     override val bloom: Float get() = 0.6f
     override fun draw(s: Scene) {
         val x = X(s)
         x.begin()
+        x.mirror()
         val cv = x.cv
         val cx = 180f
         val cy = x.y(445f)
@@ -397,6 +431,7 @@ private object ChristmasSnowGlobe : XStyle("christmas-snow-globe", "Snow Globe N
 // ---------------------------------------------------------------- Northern Ribbon
 
 private object ChristmasRibbon : XStyle("christmas-northern-ribbon", "Northern Ribbon") {
+    override val offers: List<DoodleLayout> get() = listOf(DoodleLayout.AUTO, DoodleLayout.SCATTER, DoodleLayout.DIAGONAL)
     override val autoPalettes: List<String>? = listOf("teal", "ice", "teal", "holly")
     override val bloom: Float get() = 0.45f
     private fun ribbon(x: X, ph: Float, yOff: Float, thick: Float, alpha: Float, c1: Int, c2: Int, c3: Int, mirror: Boolean) {
@@ -472,11 +507,14 @@ private object ChristmasRibbon : XStyle("christmas-northern-ribbon", "Northern R
 // ---------------------------------------------------------------- Aurora Ridge
 
 private object ChristmasAuroraRidge : XStyle("christmas-aurora-ridge", "Aurora Ridge") {
+    override val offers: List<DoodleLayout> get() = MIRRORED
+    override val mirrors: Boolean get() = true
     override val autoPalettes: List<String>? = listOf("ice", "teal", "ice", "holly")
     override val bloom: Float get() = 0.4f
     override fun draw(s: Scene) {
         val x = X(s)
         x.begin()
+        x.mirror()
         val cv = x.cv
         val ph1 = s.f(0f, TAU); val ph2 = s.f(0f, TAU); val ph3 = s.f(0f, TAU)
         x.specks(70, 6f, x.y(520f), 0.75f, listOf(WHITE, x.ice, WHITE, x.teal))
@@ -570,6 +608,7 @@ private object ChristmasAuroraRidge : XStyle("christmas-aurora-ridge", "Aurora R
 // ---------------------------------------------------------------- Bokeh Lights
 
 private object ChristmasBokeh : XStyle("christmas-bokeh-lights", "Bokeh Lights") {
+    override val offers: List<DoodleLayout> get() = listOf(DoodleLayout.AUTO, DoodleLayout.SCATTER, DoodleLayout.DIAGONAL, DoodleLayout.WAVE, DoodleLayout.RINGS)
     override val autoPalettes: List<String>? = listOf("xmas", "ice", "gold", "teal", "holly")
     override fun draw(s: Scene) {
         val x = X(s)
@@ -609,11 +648,14 @@ private object ChristmasBokeh : XStyle("christmas-bokeh-lights", "Bokeh Lights")
 // ---------------------------------------------------------------- Moon Forest
 
 private object ChristmasMoonForest : XStyle("christmas-moon-forest", "Moon Forest") {
+    override val offers: List<DoodleLayout> get() = MIRRORED
+    override val mirrors: Boolean get() = true
     override val autoPalettes: List<String>? = listOf("ice", "ice", "teal", "gold")
     override val bloom: Float get() = 0.4f
     override fun draw(s: Scene) {
         val x = X(s)
         x.begin()
+        x.mirror()
         val cv = x.cv
         val ice = x.ice
         val mx = s.f(215f, 290f)

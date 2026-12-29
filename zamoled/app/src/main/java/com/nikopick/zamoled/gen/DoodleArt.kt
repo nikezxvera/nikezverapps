@@ -192,47 +192,56 @@ object NeonDoodle : Style("doodle_neon", "Neon", Category.DOODLE) {
 }
 
 /**
- * Evenly packed spots, all the same size: the placement chat-app backgrounds use. Each spot keeps at least [r] * 2 from
- * every other, darts are thrown until the page is full, and the rotation is free.
+ * Evenly packed spots in three sizes: the placement chat-app backgrounds use. A spot keeps clear of every other by the sum
+ * of their radii, darts are thrown until the page is full, and big, normal and small doodles mix so no gap opens up.
+ * [Spot.scale] is the spot's size against [r].
  */
 internal fun Scene.evenSpots(r: Float): List<Spot> {
-    val cell = r * 2f / 1.4142f
-    val cols = (w / cell).toInt() + 4
-    val rows = (h / cell).toInt() + 4
+    val small = 0.72f
+    val big = 1.32f
+    // Two spots are never closer than 2 * small * r, so a cell this size holds at most one of them.
+    val cell = r * small * 2f / 1.4142f
+    val reach = kotlin.math.ceil(2f * big * r / cell).toInt() + 1
+    val cols = (w / cell).toInt() + 2 * reach + 4
+    val rows = (h / cell).toInt() + 2 * reach + 4
     val grid = arrayOfNulls<Spot>(cols * rows)
     val out = ArrayList<Spot>()
     val active = ArrayList<Spot>()
-    fun fits(x: Float, y: Float): Boolean {
-        val gx = (x / cell).toInt() + 1
-        val gy = (y / cell).toInt() + 1
-        for (dy in -2..2) for (dx in -2..2) {
+    fun slot(x: Float, y: Float) = ((y / cell).toInt() + reach + 2) * cols + (x / cell).toInt() + reach + 2
+    fun pick(): Float { val u = f(); return if (u < 0.18f) big else if (u < 0.75f) 1f else small }
+    fun fits(x: Float, y: Float, k: Float): Boolean {
+        val gx = (x / cell).toInt() + reach + 2
+        val gy = (y / cell).toInt() + reach + 2
+        for (dy in -reach..reach) for (dx in -reach..reach) {
             val i = (gy + dy) * cols + gx + dx
             if (i < 0 || i >= grid.size) continue
             val p = grid[i] ?: continue
             val ex = p.x - x; val ey = p.y - y
-            if (ex * ex + ey * ey < 4f * r * r) return false
+            val need = (p.scale + k) * r
+            if (ex * ex + ey * ey < need * need) return false
         }
         return true
     }
-    fun add(x: Float, y: Float) {
-        val sp = Spot(x, y, 1f, f(-180f, 180f), (x / w + y / h) / 2f, Spot.MID)
-        grid[((y / cell).toInt() + 1) * cols + (x / cell).toInt() + 1] = sp
+    fun add(x: Float, y: Float, k: Float) {
+        val sp = Spot(x, y, k, f(-180f, 180f), (x / w + y / h) / 2f, if (k > 1f) Spot.HERO else Spot.MID)
+        grid[slot(x, y)] = sp
         out.add(sp); active.add(sp)
     }
     // Bridson's method: grow outward from a seed point, so the whole page fills with no clumps and no holes.
-    add(f(0f, w), f(0f, h))
-    while (active.isNotEmpty() && out.size < 3000) {
+    add(f(0f, w), f(0f, h), 1f)
+    while (active.isNotEmpty() && out.size < 4000) {
         val k = i(0, active.size)
         val p = active[k]
         var placed = false
-        repeat(24) {
+        repeat(28) {
             if (placed) return@repeat
+            val kn = pick()
             val a = f(0f, TAU)
-            val d = r * 2f * f(1f, 1.35f)
+            val d = (p.scale + kn) * r * f(1.02f, 1.3f)
             val x = p.x + kotlin.math.cos(a) * d
             val y = p.y + kotlin.math.sin(a) * d
             if (x < -r || x > w + r || y < -r || y > h + r) return@repeat
-            if (fits(x, y)) { add(x, y); placed = true }
+            if (fits(x, y, kn)) { add(x, y, kn); placed = true }
         }
         if (!placed) active.removeAt(k)
     }
@@ -242,20 +251,27 @@ internal fun Scene.evenSpots(r: Float): List<Spot> {
 /**
  * The chat-background look: line doodles in one even weight, packed close, and a soft gradient of the palette's colours
  * showing through the lines only, so the screen around them stays pure black. [icons] picks what is drawn.
+ * Scatter packs them edge to edge in mixed sizes, as chat apps do; every other arrangement lays the same doodles out in its
+ * own shape, so the Arrangement row changes this look like any other.
  */
 internal fun Scene.chatPattern(icons: List<(Pen) -> Unit>, line: Float, fillMarks: Boolean) {
     val r = 44f / sqrt(density.coerceAtLeast(0.4f))
-    val spots = evenSpots(r)
+    // Auto keeps the chat apps' own packing; a chip picked in the Arrangement row lays the doodles out its way.
+    val even = !layoutPicked || layout == DoodleLayout.SCATTER
+    // The other arrangements already shrink their spacing with Detail, so they get the density-free cell.
+    val spots = if (even) evenSpots(r) else spots(layout, 104f, size = 0.4f)
     val layer = canvas.saveLayer(-10f, -10f, w + 10f, h + 10f, null)
     var order = icons.shuffled(rnd)
     var n = 0
     for (p in spots) {
-        // About one spot in six is a tiny mark instead of a doodle, as in the real patterns.
-        if (fillMarks && chance(0.16f)) { filler(p.x, p.y, Color.WHITE, line, 255, 1.4f); continue }
+        if (p.kind == Spot.FILL) { filler(p.x, p.y, Color.WHITE, line, 255, 1.3f * p.scale.coerceAtLeast(0.6f)); continue }
+        // About one spot in six is a tiny mark instead of a doodle, as in the real patterns; the small spots take them.
+        if (even && fillMarks && p.scale < 1f && chance(0.4f)) { filler(p.x, p.y, Color.WHITE, line, 255, 1.4f); continue }
         if (n == order.size) { order = icons.shuffled(rnd); n = 0 }
         val icon = order[n++]
-        val size = r * 0.86f
-        unit(p.x, p.y, size, p.rot * 0.35f) { icon(Pen(this, Color.WHITE, line / size, null)) }
+        val size = (if (even) r * 0.86f else 44f * 0.86f) * p.scale
+        // Chat patterns keep their doodles near upright, each one only tipped a little.
+        unit(p.x, p.y, size, if (even) p.rot * 0.16f else p.rot + f(-12f, 12f)) { icon(Pen(this, Color.WHITE, line / size, null)) }
     }
     // The gradient: a tiny grid of palette colours, smoothly stretched over the page, kept only where the lines are.
     val gw = 3
@@ -271,8 +287,6 @@ internal fun Scene.chatPattern(icons: List<(Pen) -> Unit>, line: Float, fillMark
 object ChatPattern : Style("doodle_chat", "Chat Pattern", Category.DOODLE) {
     override val autoPalettes = listOf("hue", "aurora", "sakura", "sunset", "candy", "ocean", "violet", "cyber")
     override val bloom: Float get() = 0f
-    // It has its own even packing, so the Arrangement row has nothing to offer.
-    override val arrangements: List<DoodleLayout>? get() = null
 
     override fun draw(s: Scene) = s.chatPattern(Doodles.icons, 3f, true)
 }

@@ -293,6 +293,8 @@ class Scene(
     val noise: Noise,
     /** Arrangement for styles that lay doodles out across the page. */
     val layout: DoodleLayout = DoodleLayout.SCATTER,
+    /** True when [layout] was picked in the Arrangement row, false when Auto chose it from the seed. */
+    val layoutPicked: Boolean = false,
     /** Custom words for styles that draw text; empty when the style should choose. */
     val text: String = "",
     /** Words styles: the highlighted word is white (the rest dimmed) instead of red. */
@@ -415,14 +417,14 @@ abstract class Style(val id: String, val name: String, val category: Category) {
     }
 
     /** The chip label for [layout] in this style's Arrangement row. */
-    fun arrangementLabel(layout: DoodleLayout): String =
+    open fun arrangementLabel(layout: DoodleLayout): String =
         if (category == Category.CHRISTMAS && layout == DoodleLayout.DIAGONAL) "Drift" else layout.label
 
     /**
      * The arrangement [Scene.layout] gets. Auto (and a layout this style does not offer, e.g. carried over from a Doodle wallpaper
      * when the design is switched) is picked from the seed among the arrangements the style does offer.
      */
-    fun resolveLayout(layoutId: String, seed: Long): DoodleLayout {
+    open fun resolveLayout(layoutId: String, seed: Long): DoodleLayout {
         val offered = arrangements?.filter { it != DoodleLayout.AUTO } ?: return DoodleLayout.resolve(layoutId, seed)
         val l = DoodleLayout.byId(layoutId)
         if (l in offered) return l
@@ -470,6 +472,7 @@ object Renderer {
             density = spec.density,
             noise = Noise(spec.seed),
             layout = spec.layout,
+            layoutPicked = spec.style.arrangements?.any { it != DoodleLayout.AUTO && it.id == spec.layoutId } == true,
             text = spec.text,
             whiteWords = spec.white,
             wordsAlign = spec.align,

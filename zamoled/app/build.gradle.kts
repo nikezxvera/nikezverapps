@@ -12,8 +12,8 @@ android {
         applicationId = "com.nikopick.zamoled"
         minSdk = 29
         targetSdk = 35
-        versionCode = 50
-        versionName = "10.0.0"
+        versionCode = 51
+        versionName = "10.0.1"
     }
 
     // A permanent key (from GitHub Secrets in CI) signs every build, so each new APK installs as an

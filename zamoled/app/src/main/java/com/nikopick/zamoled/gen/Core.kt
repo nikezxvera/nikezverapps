@@ -88,6 +88,7 @@ enum class Category(val label: String) {
     CHRISTMAS("Christmas"),
     DOODLE("Doodle"),
     LAB("Lab"),
+    ART("Art"),
     WORDS("Words"),
     MATERIAL("For Pixel"),
     MINIMAL("Minimal"),
@@ -99,6 +100,7 @@ enum class Category(val label: String) {
     LIGHT("Light"),
     GOTHIC("Gothic"),
     SPACE("Space"),
+    /** Retired in 10.0.0 with its photographs; kept so a saved filter still parses. Has no styles, so it is never shown. */
     PHOTO("Night Photos"),
 }
 
@@ -424,6 +426,9 @@ abstract class Style(val id: String, val name: String, val category: Category) {
         val offered = arrangements?.filter { it != DoodleLayout.AUTO } ?: return DoodleLayout.resolve(layoutId, seed)
         val l = DoodleLayout.byId(layoutId)
         if (l in offered) return l
+        // Doodle and Lab pages look best tossed evenly over the screen, so Auto picks Scatter half the time.
+        if ((category == Category.DOODLE || category == Category.LAB) && DoodleLayout.SCATTER in offered &&
+            ((seed xor 0x51ED27L) ushr 7) and 1L == 0L) return DoodleLayout.SCATTER
         return offered[(seed xor 0x9E3779B9L).toULong().mod(offered.size.toUInt()).toInt()]
     }
 
@@ -632,13 +637,13 @@ object Renderer {
 object Styles {
     /** Styles shown in the app, grouped by world. */
     private val base: List<Style> = listOf(
-        StickerBomb, Gouache, Chalk, SpaceDoodles, Gatti,
+        StickerBomb, Kawaii, LineDoodle, NeonDoodle, Gouache, Chalk, SpaceDoodles, Gatti,
         LoneTree, KoiPond, MoonFisher, LineConstellation, OneLine, Contours, Orbits, Glance,
         Rooftops, Skyline, NightHighway,
         DataRain,
         PixelCastle, PixelQuest, PixelSunset, PixelGalaxy, PixelLighthouse,
         LanternFestival, Candles, Jellyfish, Fireflies,
-    ) + NatureWorld.styles + GlitchWorld.styles + LabWorld.styles + WordsWorld.styles + SpaceWorld.styles
+    ) + NatureWorld.styles + GlitchWorld.styles + LabWorld.styles + WordsWorld.styles + SpaceWorld.styles + ArtWorld.styles
 
     /** Every style shown in the app: the regular ones, plus the Christmas ones while [ChristmasWindow] is open. */
     val all: List<Style> get() {
@@ -652,16 +657,9 @@ object Styles {
     private class Memo(val from: List<Style>, val list: List<Style>)
     @Volatile private var memo: Memo? = null
 
-    /** Every regular style shown in the app; the Night Photos only when their images are bundled (not in the Windows app). */
-    private val shownCore: List<Style> get() = when {
-        PhotoPack.ready && HeroPack.available -> allWithPhotosAndHero
-        PhotoPack.ready -> allWithPhotos
-        HeroPack.available -> baseWithHero
-        else -> base
-    }
-    private val allWithPhotos: List<Style> by lazy { base + PhotoWorld.styles }
+    /** Every regular style shown in the app; the hero cat only when its pictures are bundled. */
+    private val shownCore: List<Style> get() = if (HeroPack.available) baseWithHero else base
     private val baseWithHero: List<Style> by lazy { base + HeroClub }
-    private val allWithPhotosAndHero: List<Style> by lazy { base + PhotoWorld.styles + HeroClub }
 
     /** Retired styles: hidden from browsing but still able to open saved favourites. */
     private val retired: List<Style> = listOf(
@@ -687,7 +685,10 @@ object Styles {
      */
     private val subcategories: Map<String, String> = mapOf(
         // Doodle
-        "sticker_bomb" to "Sticker", "gouache" to "Painted", "chalk" to "Chalk",
+        "sticker_bomb" to "Sticker", "doodle_kawaii" to "Sticker", "doodle_lines" to "Lines", "doodle_neon" to "Lines",
+        "gouache" to "Painted", "chalk" to "Chalk",
+        // Art
+        "art_mandala" to "Ornament", "art_rose_window" to "Ornament", "art_ridges" to "Lines", "art_waves" to "Lines", "art_bauhaus" to "Poster",
         // Minimal
         "lone_tree" to "Ink", "koi_pond" to "Ink", "moon_fisher" to "Ink",
         "line_constellation" to "Lines", "one_line" to "Lines", "contours" to "Lines", "orbits" to "Lines",
@@ -720,7 +721,7 @@ object Styles {
     /** Christmas styles resolve at any date, so saved favourites and shared links keep opening after the window closes. */
     fun byId(id: String): Style {
         val key = aliases[id] ?: id
-        return shownCore.firstOrNull { it.id == key } ?: retired.firstOrNull { it.id == key } ?: ChristmasStyles.all.firstOrNull { it.id == key } ?: PhotoWorld.styles.firstOrNull { it.id == key }?.takeIf { PhotoPack.ready } ?: HeroClub.takeIf { key == it.id && HeroPack.ready } ?: shownCore[0]
+        return shownCore.firstOrNull { it.id == key } ?: retired.firstOrNull { it.id == key } ?: ChristmasStyles.all.firstOrNull { it.id == key } ?: HeroClub.takeIf { key == it.id && HeroPack.ready } ?: shownCore[0]
     }
     fun of(category: Category): List<Style> = all.filter { it.category == category }
 

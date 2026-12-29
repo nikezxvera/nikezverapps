@@ -53,7 +53,6 @@ class MainActivity : ComponentActivity() {
         Diag.log("start", "Zamoled ${Updates.installedVersion} Android ${android.os.Build.VERSION.RELEASE} ${android.os.Build.MODEL}")
         Screen.init(this)
         CodeSource.init(assets)
-        com.nikopick.zamoled.gen.PhotoPack.init(assets)
         com.nikopick.zamoled.gen.HeroPack.init(assets)
         HeroSwitch.recall(this)
         ThumbCache.init(this)

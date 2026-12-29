@@ -19,8 +19,7 @@ class AutoWallpaperWorker(context: Context, params: WorkerParameters) : Coroutin
         val context = applicationContext
         val prefs = context.getSharedPreferences("zamoled", Context.MODE_PRIVATE)
         if (!prefs.getBoolean(Prefs.AUTO_ON, false)) return Result.success()
-        // Everything a style can need is loaded before one is picked, or a photo or hero style would come out empty.
-        com.nikopick.zamoled.gen.PhotoPack.init(context.assets)
+        // Everything a style can need is loaded before one is picked, or a hero style would come out empty.
         com.nikopick.zamoled.gen.HeroPack.init(context.assets)
         HeroSwitch.refresh(context)
         val source = prefs.getString(Prefs.AUTO_SOURCE, AUTO_SOURCE_ALL) ?: AUTO_SOURCE_ALL

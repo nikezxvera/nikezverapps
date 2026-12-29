@@ -4,11 +4,12 @@ An Android wallpaper app that **generates** pitch-black AMOLED wallpapers on you
 
 ## Features
 
-- **70 wallpapers across 11 worlds**, each with its own art direction
+- **72 wallpapers across 11 worlds**, each with its own art direction
   | World     | Styles |
   |-----------|--------|
-  | Doodle    | Sticker Bomb, Gouache, Chalk, Space Doodles and Cat Club (twelve breeds, from tabby and British Shorthair to Bengal, Siamese, calico, Sphynx, Maine Coon and Scottish Fold, each with its own markings and a different mood) |
-  | Lab       | Science emoji as stickers, gouache or chalk: Physics, Maths, Chemistry, Biology, Psychology, Philosophy, History, Space, Spirals & Radiation, and Everything |
+  | Doodle    | Sticker Bomb, Kawaii (pastel stickers with little faces), Line Art (one ink, one even line weight, like a chat background), Neon (glowing tube doodles), Gouache, Chalk, Space Doodles and Cat Club (twelve breeds, from tabby and British Shorthair to Bengal, Siamese, calico, Sphynx, Maine Coon and Scottish Fold, each with its own markings and a different mood). 56 doodles in all, drawn as clean flat art with a cel shade, a gloss highlight and an even outline |
+  | Lab       | Science stickers, clean flat icons or chalk: Physics, Maths, Chemistry, Biology, Psychology, Philosophy, History, Space, Spirals & Radiation, and Everything. Each topic has ten to twelve icons, so a page is varied rather than tiled |
+  | Art       | Mandala, Rose Window (stained glass), Ridgelines, Line Waves (raked sand round stones) and Bauhaus (a poster of geometric tiles) |
   | Words     | Your own words on black, typed in the editor: Bold, Quiet, Quote, Echo, Marker |
   | Minimal   | Ink (Lone Tree, Koi Pond, Moon Fisher), Lines (Constellation, One Line, Contours, Orbits: a few hairlines on black) and Always-on (Glance: one small dim mark, over 99% of pixels off) |
   | Nature    | Sky and land (Northern Lights, Moonlit Peaks, Starry Pines, Moon Path), Fire (Campfire, Embers, Inferno, Volcano, Flame) and Storm (Lightning Strike, Storm Cell) |
@@ -17,12 +18,11 @@ An Android wallpaper app that **generates** pitch-black AMOLED wallpapers on you
   | Pixel Bits | Pixel Castle, Pixel Quest, Pixel Sunset, Pixel Galaxy, Pixel Lighthouse |
   | Light     | Lanterns, Candlelight, Jellyfish, Fireflies |
   | Space     | Ascent (a shuttle climbing away from the planet's edge), Lone Satellite, Comet |
-  | Night Photos | Six Unsplash photographs, pushed to pure black and bundled in the app: Milky Way, Aurora, Skyline, Moon, Neon, Jellyfish. Detail is the exposure; credits are in `app/src/main/assets/photos/CREDITS.txt`. Android only |
 
-  **How Doodle and Lab fill the screen.** Every arrangement places three sizes: a few big hero doodles, a body of medium ones and many tiny filler marks (sparkles, hearts, bolts, cloud puffs, coils, hatch patches, dot clusters) that sit only in genuinely empty gaps. Density changes how close things get: at the low end doodles are drawn larger and keep clear space around them, around 1x they just touch, and toward the top of the slider they are drawn smaller and are allowed to overlap and crumple into each other. Everything is drawn on pure black, and the Doodle and Lab styles always clear faint haze to true #000000.
+  **How Doodle and Lab fill the screen.** Auto lays a page out as an even Scatter half the time, the way doodle wallpapers are usually drawn, and each page runs through a shuffled deck of doodles so no two neighbours are the same. Every arrangement places three sizes: a few big hero doodles, a body of medium ones and many tiny filler marks (sparkles, hearts, bolts, cloud puffs, coils, hatch patches, dot clusters) that sit only in genuinely empty gaps. Density changes how close things get: at the low end doodles are drawn larger and keep clear space around them, around 1x they just touch, and toward the top of the slider they are drawn smaller and are allowed to overlap and crumple into each other. Everything is drawn on pure black, and the Doodle and Lab styles always clear faint haze to true #000000.
 
   Older styles that were retired from browsing (for example Halo, Silk, Aurora, Pixel City, and the whole "For Pixel" world) still open if you saved them as a favourite.
-- **A finishing glow.** Every picture gets a soft halo around its brightest parts (lines, moons, fire, windows, code), so things look lit instead of flat. Light is only ever added, and only close to something bright, so the rest of the screen stays pure black. Flat illustration, pixel art, photos and words keep crisp edges, and Glance stays over 99% off. Each style can turn it down (`Style.bloom`).
+- **A finishing glow.** Every picture gets a soft halo around its brightest parts (lines, moons, fire, windows, code), so things look lit instead of flat. Light is only ever added, and only close to something bright, so the rest of the screen stays pure black. Flat illustration, pixel art and words keep crisp edges, and Glance stays over 99% off. Each style can turn it down (`Style.bloom`).
 - **Refreshed palettes.** The 16 palettes were retuned for richer, better-balanced colour. Their names and order are unchanged, so saved wallpapers and Auto picks open as the same recipe.
 - **True black backgrounds.** Every wallpaper starts from `#000000`, and the editor shows a live **Pitch black %**: the share of pixels your OLED screen can switch off completely.
 - **Material 3 / Material You.** It uses the dynamic colour theme (Android 12+) with surfaces forced to true black. There's also a **Material You palette** that tints wallpapers with your system colours.

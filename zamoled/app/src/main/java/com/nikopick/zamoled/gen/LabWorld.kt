@@ -665,15 +665,224 @@ private object LabIcons {
         p.circle(0f, 0.48f, 0.08f, 5)
     }
 
-    val physics: List<LabIcon> = listOf(::atom, ::magnet, ::bulb, ::cradle, ::apple, ::prism, ::bolt)
-    val maths: List<LabIcon> = listOf(::pi, ::sigma, ::infinity, ::triangle, ::calculator, ::dice, ::compass, ::graph)
-    val chemistry: List<LabIcon> = listOf(::flask, ::tubes, ::beaker, ::molecule, ::burner, ::element)
-    val biology: List<LabIcon> = listOf(::dna, ::microscope, ::cell, ::petri, ::seedling, ::ladybug)
-    val psychology: List<LabIcon> = listOf(::brain, ::psi, ::inkblot, ::thought, ::puzzle, ::hypno)
-    val philosophy: List<LabIcon> = listOf(::column, ::owl, ::yinYang, ::scroll, ::scales)
-    val history: List<LabIcon> = listOf(::pyramid, ::hourglass, ::globe, ::ship, ::amphora, ::castle, ::quill)
-    val space: List<LabIcon> = listOf(::ringedPlanet, ::rocket, ::telescope, ::satellite, ::helmet, ::comet)
-    val hazard: List<LabIcon> = listOf(::radiation, ::biohazard, ::galaxy, ::hypno, ::snail, ::warning)
+    // ---------------------------------------------------------------- More of each topic
+
+    private fun gear(p: Pen) {
+        val g = Path()
+        for (k in 0 until 16) {
+            val a0 = k * TAU / 16f
+            val r = if (k % 2 == 0) 0.92f else 0.7f
+            val a1 = a0 + TAU / 16f
+            if (k == 0) g.moveTo(cos(a0) * r, sin(a0) * r) else g.lineTo(cos(a0) * r, sin(a0) * r)
+            g.lineTo(cos(a1) * r, sin(a1) * r)
+        }
+        g.close()
+        g.addCircle(0f, 0f, 0.28f, Path.Direction.CCW)
+        p.path(g, 4)
+        p.circle(0f, 0f, 0.42f)
+    }
+
+    private fun thermometer(p: Pen) {
+        p.rrect(-0.2f, -0.95f, 0.2f, 0.45f, 0.2f, 3)
+        p.circle(0f, 0.62f, 0.34f, 1)
+        p.rrect(-0.08f, -0.3f, 0.08f, 0.5f, 0.06f, 1)
+        for (k in 0..3) p.line(0.2f, -0.75f + k * 0.22f, 0.38f, -0.75f + k * 0.22f)
+    }
+
+    private fun ruler(p: Pen) {
+        p.c.save(); p.c.rotate(-35f)
+        p.rrect(-1f, -0.25f, 1f, 0.25f, 0.06f, 2)
+        for (k in 0..9) { val x = -0.85f + k * 0.19f; p.line(x, -0.25f, x, if (k % 2 == 0) 0.02f else -0.08f) }
+        p.c.restore()
+    }
+
+    private fun abacus(p: Pen) {
+        p.rrect(-0.85f, -0.8f, 0.85f, 0.8f, 0.1f, -1)
+        for (r in 0..3) {
+            val y = -0.5f + r * 0.33f
+            p.line(-0.85f, y, 0.85f, y)
+            for (k in 0..2) p.circle(-0.55f + k * 0.2f + (r % 2) * 0.35f, y, 0.1f, r % 3)
+        }
+        p.rrect(-0.95f, -0.9f, 0.95f, -0.75f, 0.05f, 4)
+        p.rrect(-0.95f, 0.75f, 0.95f, 0.9f, 0.05f, 4)
+    }
+
+    private fun dropper(p: Pen) {
+        p.c.save(); p.c.rotate(30f)
+        p.rrect(-0.22f, -0.95f, 0.22f, -0.45f, 0.18f, 1)
+        p.rrect(-0.28f, -0.5f, 0.28f, -0.38f, 0.04f, 4)
+        p.poly(-0.15f, -0.38f, 0.15f, -0.38f, 0.04f, 0.6f, -0.04f, 0.6f, fill = 3)
+        p.c.restore()
+        val drop = Path().apply { moveTo(-0.45f, 0.45f); cubicTo(-0.25f, 0.7f, -0.2f, 0.95f, -0.45f, 0.95f); cubicTo(-0.7f, 0.95f, -0.65f, 0.7f, -0.45f, 0.45f); close() }
+        p.path(drop, 0)
+    }
+
+    private fun roundFlask(p: Pen) {
+        p.rrect(-0.16f, -0.95f, 0.16f, -0.25f, 0.04f, 3)
+        p.circle(0f, 0.25f, 0.68f, 3)
+        val liquid = Path().apply { addCircle(0f, 0.25f, 0.68f, Path.Direction.CW); op(Path().apply { addRect(-1f, -1f, 1f, 0.22f, Path.Direction.CW) }, Path.Op.DIFFERENCE) }
+        p.path(liquid, 2)
+        p.circle(-0.2f, 0.45f, 0.08f, 3)
+        p.circle(0.15f, 0.6f, 0.06f, 3)
+        p.circle(0.05f, -0.45f, 0.07f, 2)
+        p.circle(-0.08f, -0.68f, 0.05f, 2)
+    }
+
+    private fun goggles(p: Pen) {
+        p.rrect(-1f, -0.12f, 1f, 0.12f, 0.06f, 5)
+        p.rrect(-0.85f, -0.42f, -0.08f, 0.42f, 0.3f, 1)
+        p.rrect(0.08f, -0.42f, 0.85f, 0.42f, 0.3f, 1)
+        p.rrect(-0.72f, -0.3f, -0.2f, 0.3f, 0.22f, 3)
+        p.rrect(0.2f, -0.3f, 0.72f, 0.3f, 0.22f, 3)
+        p.arc(-0.62f, -0.22f, -0.35f, 0.05f, 190f, 70f)
+        p.arc(0.3f, -0.22f, 0.57f, 0.05f, 190f, 70f)
+    }
+
+    private fun water(p: Pen) {
+        val b = Path().apply {
+            moveTo(-0.9f, -0.2f); cubicTo(-0.9f, -0.85f, 0.9f, -0.85f, 0.9f, -0.2f)
+            cubicTo(0.9f, 0.35f, 0.3f, 0.45f, -0.1f, 0.42f); lineTo(-0.5f, 0.8f); lineTo(-0.42f, 0.36f)
+            cubicTo(-0.75f, 0.25f, -0.9f, 0.05f, -0.9f, -0.2f); close()
+        }
+        p.path(b, 3)
+        p.label("H\u2082O", 0f, -0.02f, 0.5f)
+    }
+
+    private fun virus(p: Pen) {
+        for (k in 0 until 8) {
+            val a = k * TAU / 8f
+            p.line(cos(a) * 0.55f, sin(a) * 0.55f, cos(a) * 0.85f, sin(a) * 0.85f)
+            p.circle(cos(a) * 0.9f, sin(a) * 0.9f, 0.1f, 2)
+        }
+        p.circle(0f, 0f, 0.58f, 0)
+        p.circle(-0.2f, -0.15f, 0.1f, 1)
+        p.circle(0.2f, 0.18f, 0.13f, 1)
+        p.circle(0.15f, -0.25f, 0.06f, 1)
+    }
+
+    private fun bacterium(p: Pen) {
+        for (k in 0..2) {
+            val y = -0.25f + k * 0.25f
+            p.path(Path().apply { moveTo(0.7f, y); cubicTo(0.85f, y - 0.15f, 0.9f, y + 0.15f, 1.02f, y) })
+        }
+        p.rrect(-0.85f, -0.38f, 0.72f, 0.38f, 0.38f, 1)
+        p.circle(-0.4f, -0.05f, 0.1f, 3)
+        p.circle(0f, 0.1f, 0.08f, 3)
+        p.circle(0.35f, -0.08f, 0.09f, 3)
+    }
+
+    private fun masks(p: Pen) {
+        for (sgn in floatArrayOf(-1f, 1f)) {
+            p.c.save(); p.c.rotate(sgn * 16f, sgn * 0.4f, 0f)
+            val face = Path().apply { moveTo(sgn * 0.4f - 0.48f, -0.55f); lineTo(sgn * 0.4f + 0.48f, -0.55f); cubicTo(sgn * 0.4f + 0.5f, 0.3f, sgn * 0.4f + 0.2f, 0.7f, sgn * 0.4f, 0.7f); cubicTo(sgn * 0.4f - 0.2f, 0.7f, sgn * 0.4f - 0.5f, 0.3f, sgn * 0.4f - 0.48f, -0.55f); close() }
+            p.path(face, if (sgn < 0) 0 else 2)
+            p.darkOval(sgn * 0.4f - 0.3f, -0.3f, sgn * 0.4f - 0.08f, -0.15f)
+            p.darkOval(sgn * 0.4f + 0.08f, -0.3f, sgn * 0.4f + 0.3f, -0.15f)
+            if (sgn < 0) p.arc(sgn * 0.4f - 0.2f, 0.05f, sgn * 0.4f + 0.2f, 0.4f, 20f, 140f)
+            else p.arc(sgn * 0.4f - 0.2f, 0.25f, sgn * 0.4f + 0.2f, 0.6f, 200f, 140f)
+            p.c.restore()
+        }
+    }
+
+    private fun sleep(p: Pen) {
+        val cl = Path().apply {
+            moveTo(-0.85f, 0.45f)
+            cubicTo(-1.05f, 0.05f, -0.65f, -0.3f, -0.4f, -0.15f)
+            cubicTo(-0.3f, -0.65f, 0.35f, -0.65f, 0.4f, -0.2f)
+            cubicTo(0.8f, -0.3f, 1.05f, 0.2f, 0.8f, 0.45f)
+            close()
+        }
+        p.path(cl, 3)
+        p.label("z", -0.35f, 0.3f, 0.34f)
+        p.label("z", 0.05f, 0.18f, 0.42f)
+        p.label("Z", 0.45f, 0.05f, 0.5f)
+    }
+
+    private fun book(p: Pen) {
+        p.poly(0f, -0.55f, -0.95f, -0.72f, -0.95f, 0.62f, 0f, 0.8f, fill = 3)
+        p.poly(0f, -0.55f, 0.95f, -0.72f, 0.95f, 0.62f, 0f, 0.8f, fill = 3)
+        for (k in 0..3) {
+            val y = -0.35f + k * 0.25f
+            p.line(-0.78f, y - 0.12f, -0.18f, y - 0.02f)
+            p.line(0.18f, y - 0.02f, 0.78f, y - 0.12f)
+        }
+        p.rrect(-0.06f, -0.6f, 0.06f, 0.82f, 0.03f, 1)
+    }
+
+    private fun laurel(p: Pen) {
+        for (sgn in floatArrayOf(-1f, 1f)) {
+            p.arc(-0.75f, -0.8f, 0.75f, 0.75f, if (sgn < 0) 95f else -15f, 110f)
+            for (k in 0..4) {
+                val a = (if (sgn < 0) 100f + k * 20f else 80f - k * 20f) * PI.toFloat() / 180f
+                val x = cos(a) * 0.75f
+                val y = -0.02f + sin(a) * 0.78f
+                p.c.save(); p.c.rotate(a * 180f / PI.toFloat() + 90f * sgn, x, y)
+                p.oval(x - 0.1f, y - 0.22f, x + 0.1f, y + 0.02f, if (k % 2 == 0) 0 else 1)
+                p.c.restore()
+            }
+        }
+        p.circle(0f, 0.85f, 0.1f, 2)
+    }
+
+    private fun question(p: Pen) {
+        p.circle(0f, 0f, 0.9f, 2)
+        p.label("?", 0f, 0.3f, 1.05f)
+    }
+
+    private fun candle(p: Pen) {
+        p.rrect(-0.32f, -0.3f, 0.32f, 0.82f, 0.06f, 3)
+        p.oval(-0.6f, 0.72f, 0.6f, 0.95f, 4)
+        p.line(0f, -0.3f, 0f, -0.45f)
+        val flame = Path().apply { moveTo(0f, -1f); cubicTo(0.3f, -0.7f, 0.22f, -0.45f, 0f, -0.45f); cubicTo(-0.22f, -0.45f, -0.3f, -0.7f, 0f, -1f); close() }
+        p.path(flame, 1)
+        p.path(Path().apply { moveTo(-0.32f, -0.15f); quadTo(-0.22f, 0.1f, -0.15f, -0.2f) }, -1)
+    }
+
+    private fun shield(p: Pen) {
+        val sh = Path().apply { moveTo(0f, -0.95f); lineTo(0.8f, -0.65f); cubicTo(0.8f, 0.2f, 0.45f, 0.7f, 0f, 0.95f); cubicTo(-0.45f, 0.7f, -0.8f, 0.2f, -0.8f, -0.65f); close() }
+        p.path(sh, 0)
+        val inner = Path().apply { moveTo(0f, -0.95f); lineTo(0.8f, -0.65f); cubicTo(0.8f, 0.2f, 0.45f, 0.7f, 0f, 0.95f); close() }
+        p.path(inner, 1)
+        p.path(Doodles.starPath(5, 0.32f, 0.14f), 3)
+    }
+
+    private fun coin(p: Pen) {
+        p.circle(0f, 0f, 0.88f, 1)
+        p.circle(0f, 0f, 0.68f, -1)
+        p.circle(-0.05f, -0.05f, 0.32f, 3)
+        p.oval(-0.12f, -0.25f, 0.22f, 0.1f, 1)
+        for (k in 0 until 12) { val a = k * TAU / 12f; p.dot(cos(a) * 0.78f, sin(a) * 0.78f, 0.035f) }
+    }
+
+    private fun map(p: Pen) {
+        p.poly(-0.95f, -0.6f, -0.32f, -0.8f, 0.32f, -0.6f, 0.95f, -0.8f, 0.95f, 0.6f, 0.32f, 0.8f, -0.32f, 0.6f, -0.95f, 0.8f, fill = 3)
+        p.line(-0.32f, -0.8f, -0.32f, 0.6f)
+        p.line(0.32f, -0.6f, 0.32f, 0.8f)
+        p.path(Path().apply { moveTo(-0.75f, 0.45f); cubicTo(-0.4f, 0.1f, 0f, 0.5f, 0.2f, 0.05f); cubicTo(0.35f, -0.25f, 0.5f, -0.2f, 0.6f, -0.35f) })
+        p.line(0.48f, -0.5f, 0.75f, -0.22f)
+        p.line(0.75f, -0.5f, 0.48f, -0.22f)
+    }
+
+    private fun flame(p: Pen) {
+        val f = Path().apply { moveTo(0f, -0.95f); cubicTo(0.75f, -0.35f, 0.85f, 0.25f, 0.6f, 0.6f); cubicTo(0.35f, 0.95f, -0.35f, 0.95f, -0.6f, 0.6f); cubicTo(-0.85f, 0.2f, -0.5f, -0.05f, -0.3f, -0.3f); cubicTo(-0.2f, 0.05f, -0.05f, 0.05f, 0f, -0.95f); close() }
+        p.path(f, 1)
+        val inner = Path().apply { moveTo(0f, -0.1f); cubicTo(0.4f, 0.2f, 0.4f, 0.75f, 0f, 0.78f); cubicTo(-0.4f, 0.75f, -0.35f, 0.3f, 0f, -0.1f); close() }
+        p.path(inner, 3)
+    }
+
+    // Each topic has a dozen or so icons now, partly borrowed from the Doodle library, so a page is varied instead of the same
+    // six pictures tiled over and over. Doodle icons are looked up by their place in [Doodles.icons].
+    private fun doodle(i: Int): LabIcon = Doodles.icons[i]
+
+    val physics: List<LabIcon> = listOf(::atom, ::magnet, ::bulb, ::cradle, ::apple, ::prism, ::bolt, ::gear, ::thermometer, doodle(20), doodle(3))
+    val maths: List<LabIcon> = listOf(::pi, ::sigma, ::infinity, ::triangle, ::calculator, ::dice, ::compass, ::graph, ::ruler, ::abacus)
+    val chemistry: List<LabIcon> = listOf(::flask, ::tubes, ::beaker, ::molecule, ::burner, ::element, ::dropper, ::roundFlask, ::goggles, ::water, ::atom)
+    val biology: List<LabIcon> = listOf(::dna, ::microscope, ::cell, ::petri, ::seedling, ::ladybug, ::virus, ::bacterium, doodle(45), doodle(52), doodle(31), doodle(53))
+    val psychology: List<LabIcon> = listOf(::brain, ::psi, ::inkblot, ::thought, ::puzzle, ::hypno, ::masks, ::sleep, doodle(34), doodle(1), ::question)
+    val philosophy: List<LabIcon> = listOf(::column, ::owl, ::yinYang, ::scroll, ::scales, ::book, ::laurel, ::question, ::candle, ::quill)
+    val history: List<LabIcon> = listOf(::pyramid, ::hourglass, ::globe, ::ship, ::amphora, ::castle, ::quill, ::shield, ::coin, ::map, doodle(35))
+    val space: List<LabIcon> = listOf(::ringedPlanet, ::rocket, ::telescope, ::satellite, ::helmet, ::comet, ::galaxy, doodle(9), doodle(0), doodle(29), doodle(37), doodle(39))
+    val hazard: List<LabIcon> = listOf(::radiation, ::biohazard, ::galaxy, ::hypno, ::snail, ::warning, ::flame, ::virus, doodle(13), doodle(4))
 }
 
 /** One topic's icons, scattered, stuck, painted or chalked depending on the seed. */
@@ -684,24 +893,26 @@ private class LabStyle(id: String, name: String, private val icons: List<LabIcon
         val roll = s.i(0, 100)
         val kind = if (roll < 52) 0 else if (roll < 78) 1 else 2
         val colors = s.palette.colors
-        val order = icons.shuffled(s.rnd)
+        var order = icons.shuffled(s.rnd)
         var n = 0
-        for (p in s.spots(s.layout, 160f, size = 0.46f)) {
+        for (p in s.spots(s.layout, 156f, size = 0.44f)) {
             if (p.kind == Spot.FILL) {
                 s.filler(p.x, p.y, lighten(colors[s.i(0, colors.size)], 0.35f), 2f, 200, p.scale * 1.7f)
                 continue
             }
-            val icon = order[n++ % order.size]
+            if (n == order.size) { order = icons.shuffled(s.rnd); n = 0 }
+            val icon = order[n++]
             val shift = s.i(0, colors.size)
             val fills = intArrayOf(colors[shift % colors.size], colors[(shift + 1) % colors.size], colors[(shift + 2) % colors.size], CREAM, METAL, NIGHT)
-            val size = s.f(60f, 92f) * p.scale
+            val size = s.f(52f, 78f) * p.scale
             s.unit(p.x, p.y, size, p.rot + s.f(-10f, 10f)) {
                 when (kind) {
                     0 -> {
                         val w = 3.4f / size
-                        for (look in arrayOf(PenLook.SHADOW, PenLook.DIECUT, PenLook.COMIC)) icon(Pen(s, LAB_INK, w, fills, look = look))
+                        for (look in arrayOf(PenLook.SHADOW, PenLook.DIECUT, PenLook.CLEAN)) icon(Pen(s, LAB_INK, w, fills, look = look))
                     }
-                    1 -> icon(Pen(s, LAB_INK, 3.6f / size, fills, shaded = true, look = PenLook.PAINTED))
+                    // Clean flat art with a coloured outline and no border: the crisp "icon set" look.
+                    1 -> icon(Pen(s, lighten(fills[0], 0.55f), 3.2f / size, fills, look = PenLook.CLEAN))
                     else -> icon(Pen(s, Color.rgb(244, 242, 236), 3.2f / size, fills, look = PenLook.CHALK))
                 }
             }

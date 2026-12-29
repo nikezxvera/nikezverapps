@@ -216,7 +216,6 @@ fun SettingsScreen(ota: OtaState, prefs: Prefs, onBack: () -> Unit, onDaily: () 
         if (notices) PageSheet("Open-source notices", { notices = false }) { _ ->
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, bottom = 24.dp + bottomInset()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 listOf(
-                    "Night Photos: photographs from Unsplash (Jeremy Thomas, Hans, Arthur Osipyan, Theo, Adrian Balasoiu, Connor Carruthers), Unsplash License, changed to pure black.",
                     "Cat artwork: Noto Emoji, © Google, Apache-2.0 (via svgmoji, MIT).",
                     "AndroidX, Jetpack Compose, WorkManager, Kotlin and coroutines: Apache-2.0.",
                     "Full list: github.com/nikezxvera/nikezverapps, NOTICE.md",

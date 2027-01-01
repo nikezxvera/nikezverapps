@@ -220,6 +220,30 @@ final class Ui {
 
     /** The festive card on Today: a small caps label, a headline and a second line. Text views, so it wraps at 200% font scale. */
     static final class FestiveCard extends LinearLayout {
+        /** 2 Jan 2027: the seasonal card from {@link app.skypix.core.Occasion}: holly edge during a festival, the app's own accent between them. */
+        FestiveCard(Context c, app.skypix.core.Occasion.Card o) {
+            super(c);
+            setOrientation(VERTICAL);
+            int p = dp(c, 20);
+            setPadding(p + dp(c, 4), dp(c, 16), p, dp(c, 18));
+            setBackground(new EdgeSurface(c, container(c), o.festival ? holly(c) : primary(c), CARD));
+            TextView l = Kit.mono(c, o.label, 13, primary(c));
+            l.setTypeface(Kit.face(c, true));
+            addView(l);
+            TextView h = Kit.head(c, o.headline, 17, onSurface(c));
+            h.setLineSpacing(0, 1.1f);
+            LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
+            hp.topMargin = dp(c, 6);
+            addView(h, hp);
+            if (o.sub.length() > 0) {
+                TextView st = Kit.body(c, o.sub, 13, false, onSurfaceVar(c));
+                st.setLineSpacing(0, 1.15f);
+                LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
+                sp.topMargin = dp(c, 4);
+                addView(st, sp);
+            }
+        }
+
         FestiveCard(Context c, app.skypix.core.Festive.Info f, String nowLine, boolean showCaption) {
             super(c);
             setOrientation(VERTICAL);

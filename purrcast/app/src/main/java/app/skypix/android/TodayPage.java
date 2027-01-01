@@ -13,7 +13,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import app.skypix.core.Cards;
-import app.skypix.core.Festive;
 import app.skypix.core.Fmt;
 import app.skypix.core.Icon;
 import app.skypix.core.Insights;
@@ -329,20 +328,35 @@ final class TodayPage implements Page {
     }
 
     private void fillFestive(Cards.Data d) {
-        Festive.Info f = Store.festive(a);
-        boolean on = Festive.active(f);
-        Kit.show(festiveBox, on);
-        if (!on) return;
-        String now = null;
-        if (d.ready()) {
-            Weather.Now n = d.weather.now(d.nowSec);
-            now = d.units.t(n.temp) + " and " + Wmo.label(n.code);
-        }
-        String key = Festive.headline(f) + Festive.caption(f) + Festive.sub(f, now);
+        // 2 Jan 2027 (the owner): no Doom Claus, the next festival takes over by itself, and between festivals a positive line.
+        app.skypix.core.Occasion.Card o = occasion(d);
+        Kit.show(festiveBox, o != null);
+        if (o == null) return;
+        String key = o.label + o.headline + o.sub;
         if (key.equals(festiveKey)) return;
         festiveKey = key;
         festiveBox.removeAllViews();
-        festiveBox.addView(new Ui.FestiveCard(a, f, now, true), new LinearLayout.LayoutParams(-1, -2));
+        festiveBox.addView(new Ui.FestiveCard(a, o), new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    /** The seasonal card for the place on Today, or null until there is a place. */
+    private app.skypix.core.Occasion.Card occasion(Cards.Data d) {
+        if (d.place == null) return null;
+        int off = d.weather != null ? d.weather.utcOffset : d.tzOffset;
+        java.util.Calendar cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+        cal.setTimeInMillis((d.nowSec + off) * 1000L);
+        String mood = app.skypix.core.Occasion.CLOUDY;
+        boolean cold = false;
+        if (d.ready()) {
+            Weather.Now n = d.weather.now(d.nowSec);
+            mood = app.skypix.core.Occasion.mood(n.code, n.feels, n.isDay);
+            double sum = 0;
+            int many = 0;
+            if (d.weather.dMax != null) for (double v : d.weather.dMax) if (!Double.isNaN(v)) { sum += v; many++; }
+            cold = many > 0 && sum / many <= 10;
+        }
+        return app.skypix.core.Occasion.on(cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH) + 1, cal.get(java.util.Calendar.DAY_OF_MONTH),
+                d.place.lat, app.skypix.core.Season.code(d.place), cold, mood, Store.festiveOn(a));
     }
 
     /** Things that stop the forecast from working, each with the one button that fixes it. */

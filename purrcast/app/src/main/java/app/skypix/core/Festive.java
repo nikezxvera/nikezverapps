@@ -4,8 +4,9 @@ package app.skypix.core;
  * Festive 2026 (docs/FESTIVE.md): which window a local calendar date falls in, and the words that go with it.
  * Pure rules, no Android and no network, checked against docs/festive-vectors.json (like the streak vectors).
  *
- * The windows are the 2026 season only (4 Dec 2026 to 3 Jan 2027): the dates and the Friday peaks are fixed by the
- * owner's contract, so any other year is {@link Phase#NONE} until the contract is renewed.
+ * Retired on the owner's word (2 Jan 2027): "Doom Claus should not be returning". Every date is {@link Phase#NONE} now; the
+ * Today screen's seasonal card comes from {@link Occasion} and the season engine instead. The class stays so old saved
+ * switches and the shared art names keep working.
  */
 public final class Festive {
     private Festive() {}
@@ -47,18 +48,7 @@ public final class Festive {
 
     /** The raw window for a local date (month 1 to 12), ignoring the owner's switches. Never null. */
     public static Info on(int year, int month, int day) {
-        int key = year * 10000 + month * 100 + day;
-        if (key >= 20261204 && key <= 20261213) return new Info(Phase.SEASON, null, -1, null, day);
-        if (key >= 20261214 && key <= 20261220) return event(Phase.DOOMSDAY, "doomsday", 18, day);
-        if (key >= 20261221 && key <= 20261227) return event(Phase.CHRISTMAS, "christmas", 25, day);
-        if (key >= 20261228 && key <= 20270103) return new Info(Phase.AFTERGLOW, null, -1, null, day);
         return NONE_INFO;
-    }
-
-    private static Info event(Phase p, String name, int peakDay, int day) {
-        if (day < peakDay) return new Info(p, name, peakDay - day, COUNTDOWN, day);
-        if (day == peakDay) return new Info(p, name, 0, PEAK, day);
-        return new Info(p, name, -1, AFTER, day);
     }
 
     /** What the phone shows after the switches: Festive look off means the normal app; Doomsday Week off turns those dates into the season look. */
@@ -73,48 +63,33 @@ public final class Festive {
     /** The hero cat look for a phase, or -1 for the everyday random one. */
     public static int heroLook(Info i) {
         if (i == null) return -1;
-        switch (i.phase) {
-            case SEASON: case AFTERGLOW: return LOOK_CLAUS;
-            case DOOMSDAY: return LOOK_DOOM;
-            case CHRISTMAS: return LOOK_SANTA;
-            default: return -1;
-        }
+        // Doom Claus and the Doomsday hood never come back (owner, 2 Jan 2027).
+        return i.phase == Phase.CHRISTMAS ? LOOK_SANTA : -1;
     }
 
     // ---- words (docs/FESTIVE.md, "Copy"). None of these lines claims any weather. -------------------------------
 
-    private static final String[] DOOM_LINES = {
-        "Weather: yes. Doom: also yes.",
-        "Doom Claus checked the sky. Respect.",
-        "Mind the Doom. Mind the tail.",
-        "Almost here. Drink water.",
-    };
-
     /** The small caps label of the festive card. */
     public static String cardLabel(Info i) {
         switch (i.phase) {
-            case DOOMSDAY: return "DOOMSDAY WEEK";
             case CHRISTMAS: return i.peak() ? "MERRY CHRISTMAS" : "CHRISTMAS WEEK";
-            case SEASON: case AFTERGLOW: return "FESTIVE FORECAST";
+            case SEASON: case AFTERGLOW: case DOOMSDAY: return "FESTIVE FORECAST";
             default: return "";
         }
     }
 
     /** The countdown caption, or "" when the phase has none (season, afterglow). */
     public static String caption(Info i) {
-        if (i.event == null) return "";
-        boolean doom = "doomsday".equals(i.event);
-        String name = doom ? "DOOMSDAY" : "CHRISTMAS";
-        if (COUNTDOWN.equals(i.stage)) return i.daysTo + (i.daysTo == 1 ? " DAY TO " : " DAYS TO ") + name;
-        if (PEAK.equals(i.stage)) return doom ? "DOOMSDAY" : "CHRISTMAS DAY";
-        return doom ? "DOOMSDAY WEEK, FINAL DAYS" : "BOXING WEEKEND";
+        if (!"christmas".equals(i.event)) return "";
+        if (COUNTDOWN.equals(i.stage)) return i.daysTo + (i.daysTo == 1 ? " DAY TO " : " DAYS TO ") + "CHRISTMAS";
+        if (PEAK.equals(i.stage)) return "CHRISTMAS DAY";
+        return "BOXING WEEKEND";
     }
 
-    /** The card's headline. Doomsday lines rotate by day of the month. */
+    /** The card's headline. */
     public static String headline(Info i) {
         switch (i.phase) {
-            case SEASON: case AFTERGLOW: return "Santa is napping. Doom Claus is in.";
-            case DOOMSDAY: return i.peak() ? "Doomsday Day. Fitting." : DOOM_LINES[Math.floorMod(i.day, DOOM_LINES.length)];
+            case SEASON: case AFTERGLOW: case DOOMSDAY: return "The festive season is here.";
             case CHRISTMAS: return i.peak() ? "Santa Claws was here." : AFTER.equals(i.stage) ? "Leftovers first. Nap second." : "Santa Claws is on the way.";
             default: return "";
         }
@@ -126,8 +101,7 @@ public final class Festive {
      */
     public static String sub(Info i, String now) {
         switch (i.phase) {
-            case SEASON: case AFTERGLOW: return "He brought an umbrella, just in case.";
-            case DOOMSDAY: return i.peak() && now != null ? now : "";
+            case SEASON: case AFTERGLOW: case DOOMSDAY: return "Good things are on the way.";
             case CHRISTMAS: return i.peak() ? "Check under the tree. The cat did." : "";
             default: return "";
         }

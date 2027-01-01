@@ -27,7 +27,7 @@ const S = Object.assign({
   servers: { photon: '', nominatim: '', osrm: '' },
   saved: { home: null, work: null, favs: [] }, recents: [], trips: [], country: null, streak: null,
   commute: { on: false, out: '08:00', back: '18:00', trip: 40, weekdays: true, seen: {} },
-  festive: true, festiveDoom: true, festiveSnow: true,   // Festive 2026 switches (docs/FESTIVE.md); old saves without them read as on
+  festive: true, festiveDoom: true, festiveSnow: true,   // Festive 2026 switches (docs/FESTIVE.md); festiveDoom is kept only so old saves load, Doom Claus is retired
 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
 S.voice = Object.assign({ on: true, name: '' }, S.voice);
 S.servers = Object.assign({ photon: '', nominatim: '', osrm: '' }, S.servers); delete S.servers.traffic; delete S.traffic; delete S.trafficKey; delete S.trafficProv;
@@ -384,11 +384,11 @@ function applyFestive() {
   renderSnow(ph); renderFestiveCard(ph);
   const g = $('#festiveGroup'); if (g) {
     g.hidden = raw.phase === 'none';
-    $('#festiveToggle').checked = S.festive !== false; $('#doomToggle').checked = S.festiveDoom !== false; $('#snowToggle').checked = S.festiveSnow !== false;
+    $('#festiveToggle').checked = S.festive !== false; $('#snowToggle').checked = S.festiveSnow !== false;
   }
   try { festiveRouteLayers(); } catch {}
 }
-for (const [id, key] of [['festiveToggle', 'festive'], ['doomToggle', 'festiveDoom'], ['snowToggle', 'festiveSnow']]) $('#' + id).addEventListener('change', e => { S[key] = e.target.checked; save(); applyFestive(); refreshTrio(); });
+for (const [id, key] of [['festiveToggle', 'festive'], ['snowToggle', 'festiveSnow']]) $('#' + id).addEventListener('change', e => { S[key] = e.target.checked; save(); applyFestive(); refreshTrio(); });
 if (reduceMotionMQ) { const f = () => applyFestive(); reduceMotionMQ.addEventListener ? reduceMotionMQ.addEventListener('change', f) : reduceMotionMQ.addListener(f); }
 
 /* --- the trio: Cat Club numbers, and hand-offs to Purrcast and Zamoled (docs/TRIO.md) --- */
@@ -1719,11 +1719,10 @@ function burst(pos) {
   const m = new maplibregl.Marker({ element: el }).setLngLat([pos[1], pos[0]]).addTo(map); setTimeout(() => m.remove(), 700);
 }
 
-/* On the two peak Fridays one rare festive cat joins the spawn table (festive.js rareCat): Fri 18 Dec Doom Claus cats (hero look 6 art), Fri 25 Dec the Santa cat. +90 XP a catch. */
-const DOOM_MOODS = ['smirk', 'confident', 'grin', 'angry'];
+/* On a festival's peak day one rare festive cat joins the spawn table (festive.js rareCat). +90 XP a catch. Doom Claus is retired (2 Jan 2027). */
 function festiveRareType() {
   const r = Festive.rareCat(festiveNow()); if (!r) return null;
-  const src = r.kind === 'doom' ? `assets/hero/hero-${pick(DOOM_MOODS)}-6.svg` : 'assets/santa/santacat-day.png';
+  const src = 'assets/santa/santacat-day.png';
   return { img: '', src, xp: r.xp, w: r.w, r: 0, rf: true, rare: r };
 }
 function spawnCat(roll) {

@@ -320,7 +320,11 @@ private fun CatClub(club: Club) = Column {
         Image(club.weatherPicture.asImageBitmap(), contentDescription = "Purrcast weather cat", modifier = Modifier.size(56.dp))
         Text("${club.weather} (Purrcast)", style = MaterialTheme.typography.bodyMedium, color = Muted)
     }
-    Text("${club.count} day streak", style = MaterialTheme.typography.titleMedium, color = Violet)
+    // only the number rolls; the words stay one piece of text so they still wrap at large font sizes
+    androidx.compose.foundation.layout.Row(Modifier.semantics(mergeDescendants = true) {}) {
+        RollingText("${club.count}", style = MaterialTheme.typography.titleMedium, color = Violet)
+        Text(" day streak", style = MaterialTheme.typography.titleMedium, color = Violet)
+    }
     Text(club.rest, style = MaterialTheme.typography.bodyMedium, color = Muted)
     if (club.shield.isNotEmpty()) Text(club.shield, style = MaterialTheme.typography.bodyMedium, color = Violet)
     if (club.allThree) SwitchRow("Show hero cat", null, heroOn, { heroOn = it; HeroSwitch.set(context, it) }, Modifier.padding(top = 6.dp))
@@ -367,7 +371,7 @@ private fun StreakRing(count: Int) {
             drawArc(VioletTrack, 0f, 360f, false, topLeft = at, size = arc, style = stroke)
             if (part > 0f) drawArc(Violet, -90f, 360f * part, false, topLeft = at, size = arc, style = stroke)
         }
-        Text("$count", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Ink)
+        RollingText("$count", style = MaterialTheme.typography.titleMedium, color = Ink, fontWeight = FontWeight.Bold)
     }
 }
 

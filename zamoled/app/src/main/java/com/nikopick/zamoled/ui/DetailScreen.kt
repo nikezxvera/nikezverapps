@@ -356,7 +356,7 @@ private fun InfoCard(
         } else Row(explain, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             name(Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.End) {
-                Text(share, style = MaterialTheme.typography.headlineMedium, color = Teal)
+                RollingText(share, style = MaterialTheme.typography.headlineMedium, color = Teal)
                 Meta("pixels off")
             }
         }

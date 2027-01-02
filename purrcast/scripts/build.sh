@@ -9,7 +9,7 @@ cd "$(dirname "$0")/.."
 # Bump both for every release; the in-app updater compares VERSION_CODE (it must always go up).
 VERSION_CODE=37
 VERSION_NAME=4.3.0
-RELEASE_NOTES="The big temperature on the sky card now rolls to its new value: the digits that change slide up when it warms and down when it cools. With Android's Remove animations on, it just changes."
+RELEASE_NOTES="Doom Claus is retired. The Today card now names the next festival where you are with a countdown, and switches to the festival on the day, with a cheerful line that fits the weather. The big temperature on the sky card also rolls to its new value: up when it warms, down when it cools."
 UPDATE_BASE=https://raw.githubusercontent.com/nikezxvera/nikezverapps/main/purrcast/dist
 
 DEPS=build/deps

@@ -6,6 +6,7 @@ Newest first. Built from the git history and Zamoled's release notes. Entries fo
 
 ## Purrcast
 
+- **4.3.0**: Doom Claus is retired. The Today card names the next festival where you are, with a countdown, and switches to the festival on the day (Hari Raya and Deepavali by their Malaysian names), with a cheerful line that fits the weather. The Doomsday Week and Falling snow switches are gone. The big temperature on the sky card rolls to its new value.
 - **4.2.0**: Every widget cat has his own act that follows the weather and the time of day. Widgets dress up for holidays and seasons of the place they show, with one switch (Seasonal look) to keep them plain. The Clock and Sky clock show the place on top, in every size.
 - **3.0.0** (not released yet): A new look in three pages at the bottom of the screen: Today, Places and Settings. A big sky card with the cat, one tip that matters today, and a Places page where every saved place shows its own weather.
   - Faster: pages change in place instead of being drawn again, so your scroll position stays. Loading weather, streaks and widgets happens in the background, and cards only animate while you can see them.

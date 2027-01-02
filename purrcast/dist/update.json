@@ -1,7 +1,7 @@
 {
-  "versionCode": 36,
-  "versionName": "4.2.0",
+  "versionCode": 37,
+  "versionName": "4.3.0",
   "apkUrl": "https://raw.githubusercontent.com/nikezxvera/nikezverapps/main/purrcast/dist/skypix.apk",
-  "sha256": "1a39adcb7632b07a22f35667aaf7fe5924ddc815eec311f43199e3934c601a2b",
-  "notes": "Every widget cat now has his own thing to do, and it changes with the weather and the time of day. Widgets also dress up for holidays and seasons, picked by the place they show. Both main clocks now say where you are, up top. Prefer it plain? Turn off Seasonal look in Settings."
+  "sha256": "e9737ee4853ca92ad1098a156ff09ed1c991ce4b0753d52c380c5e6080b8b133",
+  "notes": "Doom Claus is retired. The Today card now names the next festival where you are with a countdown, and switches to the festival on the day, with a cheerful line that fits the weather. The big temperature on the sky card also rolls to its new value: up when it warms, down when it cools."
 }

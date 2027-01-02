@@ -240,3 +240,17 @@ body[data-theme="light"] .burst.flakes svg { stroke: #3d6a99; }
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; transition-delay: 0ms !important; }
   .burst { display: none; } .parade { display: flex; justify-content: space-around; align-items: flex-end; } .parade .walker, .parade .walker img { position: static; animation: none; }
 }
+
+/* Rolling numbers (roll.js): a digit that changes slides one line while the rest stay put. Transform and opacity only. */
+.rd { display: inline-block; position: relative; overflow: hidden; vertical-align: top; }
+.rd-out { position: absolute; left: 0; top: 0; }
+.rd-out.alone { position: static; }
+.rd-in.up { animation: rd-in-up var(--t-sheet) var(--ease) both; }
+.rd-in.down { animation: rd-in-down var(--t-sheet) var(--ease) both; }
+.rd-out.up { animation: rd-out-up var(--t-sheet) var(--ease) both; }
+.rd-out.down { animation: rd-out-down var(--t-sheet) var(--ease) both; }
+@keyframes rd-in-up { from { transform: translateY(70%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes rd-in-down { from { transform: translateY(-70%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes rd-out-up { from { transform: none; opacity: 1; } to { transform: translateY(-70%); opacity: 0; } }
+@keyframes rd-out-down { from { transform: none; opacity: 1; } to { transform: translateY(70%); opacity: 0; } }
+#speedoNum, #hudXp, #hudLvl { font-variant-numeric: tabular-nums; }

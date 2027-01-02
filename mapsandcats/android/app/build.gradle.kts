@@ -47,7 +47,7 @@ android {
 // Bundle the PWA (repo root) into the APK so it runs offline.
 val copyWeb by tasks.registering(Copy::class) {
     from(rootProject.projectDir.parentFile) {
-        include("index.html", "app.css", "app.js", "icons.js", "sheet.js", "glide.js", "placenames.js", "streak.js", "festive.js", "commute.js", "navcore.js", "savecode.js", "progress.js", "manifest.webmanifest", "favicon-*.png", "icon-*.png", "version.json", "vendor/**", "assets/**")
+        include("index.html", "app.css", "app.js", "icons.js", "sheet.js", "roll.js", "glide.js", "placenames.js", "streak.js", "festive.js", "commute.js", "navcore.js", "savecode.js", "progress.js", "manifest.webmanifest", "favicon-*.png", "icon-*.png", "version.json", "vendor/**", "assets/**")
         exclude("assets/logo/logo-1024.png", "assets/logo/source.jpg")   // artwork originals, never shown in the app
     }
     into(layout.buildDirectory.dir("web"))

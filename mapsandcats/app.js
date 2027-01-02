@@ -3,7 +3,7 @@
 (() => {
 'use strict';
 
-const APP_VERSION = '3.0.0';
+const APP_VERSION = '3.1.0';
 /* The log catcher: lines go to the shell's diagnostic log (shared only when you tap Share in About). No places, no searches. */
 const diag = (tag, msg) => { try { const t = window.AndroidTrio; if (t && t.diagLog) t.diagLog(tag, String(msg)); } catch {} };
 window.addEventListener('error', e => diag('js-error', (e.message || '') + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));
@@ -299,6 +299,10 @@ function initMap() {
   const saved = savedStyle();
   map = new maplibregl.Map({ container: 'map', style: saved || BOOT_STYLE(), center: [KL[1], KL[0]], zoom: 13, attributionControl: false, dragRotate: true, pitchWithRotate: true, maxPitch: 72, fadeDuration: 100 });
   map.touchZoomRotate.disableRotation();
+  /* One curve for every camera move that doesn't bring its own: the app's ease, cubic-bezier(.2,.8,.2,1) (docs/DESIGN.md).
+     A move that passes its own easing (the linear follow camera, drag inertia) keeps it. */
+  const MAP_EASE = BezierEasing(.2, .8, .2, 1), easeToBase = map.easeTo;
+  map.easeTo = function (o, e) { return easeToBase.call(this, o && !o.easing ? { ...o, easing: MAP_EASE } : o, e); };
   map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
   /* the map credits stay one tap away on the round i; they open by themselves only for the first moments */
   setTimeout(() => $('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'), 4000);
@@ -853,7 +857,7 @@ function renderSpeedo() {
   const el = $('#speedo'); if (!el) return;
   const k = speedMs * 3.6, at = +S.meowAt;
   el.hidden = !(S.speedo !== false && (nav.active || k >= 3));
-  $('#speedoNum').textContent = Math.round(k);
+  Roll.set($('#speedoNum'), Math.round(k));
   el.classList.toggle('fast', at > 0 && k >= at);
   const lim = $('#limit'); if (lim) { const show = nav.active && S.limitSign !== false && limit.v; lim.hidden = !show; if (show) { $('#limitNum').textContent = limit.v; el.classList.toggle('over', k > limit.v + 3); } else el.classList.remove('over'); }
 }
@@ -1684,7 +1688,7 @@ const levelOf = xp => 1 + Math.floor(Math.sqrt(xp / 60));
 
 function renderHud() {
   const lv = levelOf(S.xp), lo = 60 * (lv - 1) ** 2, hi = 60 * lv ** 2;
-  $('#hudLvl').textContent = lv; $('#hudXp').textContent = `${S.xp} XP`;
+  Roll.set($('#hudLvl'), lv); Roll.set($('#hudXp'), `${S.xp} XP`);
   $('#hudXpFill').style.transform = `scaleX(${Math.min(1, (S.xp - lo) / (hi - lo)).toFixed(3)})`;
   $('#hudDist').textContent = (session.dist / 1000).toFixed(session.dist < 10000 ? 2 : 1);
   $('#hudKcal').textContent = Math.round(session.dist / 1000 * S.weight * 0.53);

@@ -1,12 +1,12 @@
 /* Maps and Cats service worker — offline shell + over-the-air updates.
    Bump VERSION (and APP_VERSION in app.js, version.json) to ship an update. */
-const VERSION = '3.0.0';
+const VERSION = '3.1.0';
 const CACHE = 'mapsandcats-' + VERSION;
 /* Only what the first screen needs. Weather cats, festive art and the supercat are kept the first time they are shown. */
 const SHELL = [
-  './', 'index.html', 'app.css', 'app.js', 'icons.js', 'sheet.js', 'glide.js', 'placenames.js', 'streak.js', 'festive.js', 'commute.js', 'navcore.js', 'savecode.js', 'progress.js', 'manifest.webmanifest',
+  './', 'index.html', 'app.css', 'app.js', 'icons.js', 'sheet.js', 'roll.js', 'glide.js', 'placenames.js', 'streak.js', 'festive.js', 'commute.js', 'navcore.js', 'savecode.js', 'progress.js', 'manifest.webmanifest',
   'favicon-32.png', 'favicon-48.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'icon-monochrome-512.png', 'assets/logo/logo-96.png', 'assets/profile.png',
-  'vendor/maplibre/maplibre-gl.js', 'vendor/maplibre/maplibre-gl.css',
+  'vendor/maplibre/maplibre-gl.js', 'vendor/maplibre/maplibre-gl.css', 'vendor/bezier-easing/bezier-easing.js',
   'assets/hero/hero-locked.svg', 'assets/cats/crying-cat.png',
   ...['cat-face','cat','grin-cat','grin-smile-cat','smirk-cat','black-cat','kissing-cat','heart-eyes-cat','paws'].map(n => `assets/cats/${n}.svg`),
 ];

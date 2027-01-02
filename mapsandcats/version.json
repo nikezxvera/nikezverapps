@@ -1,1 +1,1 @@
-{ "version": "3.0.0", "notes": "A full redesign: a panel you can drag, a gliding arrow, faster search and our own turn arrows" }
+{ "version": "3.1.0", "notes": "Smoother motion: map moves glide on the same curve as the rest of the app, and the speedometer, XP and level numbers roll when they change" }

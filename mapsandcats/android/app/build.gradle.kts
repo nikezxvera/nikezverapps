@@ -10,8 +10,8 @@ android {
         applicationId = "app.mapsandcats"
         minSdk = 24
         targetSdk = 35
-        versionCode = 22
-        versionName = "3.0.0"
+        versionCode = 23
+        versionName = "3.1.0"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }   // phones only: keeps the native map from bloating the APK
     }
     kotlinOptions { jvmTarget = "17" }

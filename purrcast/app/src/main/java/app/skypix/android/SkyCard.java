@@ -150,9 +150,13 @@ final class SkyCard extends ViewGroup {
     }
 
     /** The temperature with a drawn degree ring, so that the ring has the weight of the digits. */
+    /** The big temperature. When it changes, the digits that changed roll: up when it warms, down when it cools (core.Roll). */
     private static final class Degrees extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private String s = "";
+        private String s = "", was = "";
+        private float k = 1f;
+        private int dir = 1;
+        private android.animation.ValueAnimator run;
 
         Degrees(Context c) {
             super(c);
@@ -165,9 +169,31 @@ final class SkyCard extends ViewGroup {
 
         void set(String t) {
             if (t.equals(s)) return;
+            String old = s;
             s = t;
+            if (run != null) run.cancel();
+            boolean roll = old.length() > 0 && !old.equals("--") && !t.equals("--") && isShown() && !Motion.off(getContext());
+            if (roll) {
+                was = old;
+                dir = app.skypix.core.Roll.direction(old, t);
+                k = 0f;
+                run = android.animation.ValueAnimator.ofFloat(0f, 1f).setDuration(Motion.SKY);
+                run.setInterpolator(Motion.EASE);
+                run.addUpdateListener(new android.animation.ValueAnimator.AnimatorUpdateListener() {
+                    @Override public void onAnimationUpdate(android.animation.ValueAnimator a) { k = (Float) a.getAnimatedValue(); invalidate(); }
+                });
+                run.start();
+            } else {
+                k = 1f;
+            }
             requestLayout();
             invalidate();
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            super.onDetachedFromWindow();
+            if (run != null) run.cancel();
+            k = 1f;
         }
 
         @Override protected void onMeasure(int w, int h) {
@@ -176,9 +202,38 @@ final class SkyCard extends ViewGroup {
         }
 
         @Override protected void onDraw(Canvas c) {
-            float z = p.getTextSize(), base = z * .8f;
+            float z = p.getTextSize(), base = z * .8f, x0 = -z * .03f;
             p.setStyle(Paint.Style.FILL);
-            c.drawText(s, -z * .03f, base, p);
+            if (k >= 1f) {
+                c.drawText(s, x0, base, p);
+            } else {
+                // both numbers end where the new one ends; a place whose character stayed the same keeps still
+                int n = Math.max(was.length(), s.length());
+                float end = x0 + p.measureText(s), shift = z * .6f, x = end;
+                int alpha = p.getAlpha();
+                c.save();
+                c.clipRect(-getWidth(), 0, 2 * getWidth(), getHeight());
+                for (int i = n - 1; i >= 0; i--) {
+                    String a = app.skypix.core.Roll.at(was, n, i), b = app.skypix.core.Roll.at(s, n, i);
+                    float wb = p.measureText(b), wa = p.measureText(a), right = x;
+                    if (a.equals(b)) {
+                        p.setAlpha(alpha);
+                        c.drawText(b, right - wb, base, p);
+                    } else {
+                        if (a.length() > 0) {
+                            p.setAlpha(Math.round(alpha * (1f - k)));
+                            c.drawText(a, right - Math.max(wa, wb) + (Math.max(wa, wb) - wa) / 2f, base - dir * shift * k, p);
+                        }
+                        if (b.length() > 0) {
+                            p.setAlpha(Math.round(alpha * k));
+                            c.drawText(b, right - wb, base + dir * shift * (1f - k), p);
+                        }
+                    }
+                    x -= Math.max(wb, b.length() > 0 ? wb : wa);
+                }
+                c.restore();
+                p.setAlpha(alpha);
+            }
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(z / 16);
             c.drawCircle(p.measureText(s) + z * .1f, base - z * .578f, z * .078f, p);

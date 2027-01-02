@@ -7,9 +7,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 # Bump both for every release; the in-app updater compares VERSION_CODE (it must always go up).
-VERSION_CODE=36
-VERSION_NAME=4.2.0
-RELEASE_NOTES="Every widget cat now has his own thing to do, and it changes with the weather and the time of day. Widgets also dress up for holidays and seasons, picked by the place they show. Both main clocks now say where you are, up top. Prefer it plain? Turn off Seasonal look in Settings."
+VERSION_CODE=37
+VERSION_NAME=4.3.0
+RELEASE_NOTES="The big temperature on the sky card now rolls to its new value: the digits that change slide up when it warms and down when it cools. With Android's Remove animations on, it just changes."
 UPDATE_BASE=https://raw.githubusercontent.com/nikezxvera/nikezverapps/main/purrcast/dist
 
 DEPS=build/deps

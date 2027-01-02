@@ -29,6 +29,8 @@ Maps and Cats already follows this (see `mapsandcats/app.css`, last block). Purr
 - One hand-made icon set: 24 grid, 2dp round stroke, one colour. No emoji except the Noto cats.
 - Lists fade up 6dp over 200 ms, staggered 20 ms for the first five rows.
 - Respect the system "remove animations" setting: all motion drops to about 0.
+- Numbers roll: when a number changes, only the digits that changed move, up when it grows and down when it shrinks, in switch or sky time on the same curve (Maps and Cats `roll.js`, Zamoled `RollingText`, Purrcast's sky-card temperature).
+- Map moves that bring no easing of their own use the same curve, cubic-bezier(.2,.8,.2,1) (Maps and Cats, bezier-easing).
 
 ## Rules
 - Only Google Noto cats (and the owner's accessory variants) are emoji. Everything else is an icon.

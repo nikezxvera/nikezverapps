@@ -33,6 +33,7 @@ Newest first. Built from the git history and Zamoled's release notes. Entries fo
 
 ## Zamoled
 
+- **10.2.0**: Numbers that roll: the "pixels off" number on a wallpaper and your Cat Club streak roll to their new value, with the trio's quick, no-bounce timing (they just change with Remove animations on). Doom Claus is retired: the Cat Club weather cat always wears its everyday look.
 - **10.1.0**: Chat Pattern becomes Doodle Wall: 42 new hand-drawn illustrations, random sizes from small to large, tight packing with tiny stars in the gaps; Detail goes from a few doodles here and there (Minimal) to edge to edge (Dense). Lab's line look gets the same sizes and stars.
 - **10.0.1**: Every Customize tool now changes the picture. Chat Pattern looks more like a chat background (three sizes, packed closer, near upright) and gets the Arrangement row; Lab pages in the chat look follow it too. Christmas designs offer only arrangements they really draw, with Classic and Mirror for the three scenes.
 - **10.0.0**: The wallpapers, redrawn. Doodle and Lab in a clean sticker style (flat colour, a crisp band of shade, a gloss highlight, an even outline), 16 new doodles, and new Doodle styles: Chat Pattern (line doodles packed under a soft colour gradient, like a chat background), Kawaii, Line Art and Neon. Every Lab topic has 10 to 12 icons and many pages use the chat look. A new Art world: Mandala, Rose Window, Ridgelines, Line Waves and Bauhaus. Skyline, Night Highway and Fireflies are redrawn and the other worlds are bolder. Night Photos are gone.
@@ -66,6 +67,7 @@ Newest first. Built from the git history and Zamoled's release notes. Entries fo
 
 ## Maps and Cats
 
+- **3.1.0**: Smoother motion: map moves glide on the same curve as the rest of the app (Bezier Easing), and the speedometer, XP and level numbers roll when they change. Doom Claus is retired: no Doom Claus card, switch, look or rare cat.
 - **3.0.0** (not released yet): A full redesign. The bottom panel follows your finger and settles at three heights. The arrow glides along the road instead of jumping, and the road behind you fades. Own icons for places and turns, saved and recent places the moment you type, drive and walk times side by side, coffee, fuel and rest stops with the minutes they add. Fixes: navigation goes on after a stop, one clear way out of it, the map no longer waits for a slow server, Android Auto keeps its map style. Asks the new project address for updates first.
 - **2.11.0**: Android Auto uses a native map and native turn-by-turn guidance.
 - **2.10.0**: Android Auto: navigate on the car screen (sideloaded), with a natural voice that turns your music down while it speaks.
